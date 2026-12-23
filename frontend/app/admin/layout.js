@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import GuestAvatar from '@/components/admin/GuestAvatar';
+import BrandLogo from '@/components/BrandLogo';
 
 const LINKS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -41,14 +42,6 @@ const LINKS = [
 ];
 
 const PUBLIC_PATHS = ['/admin/login', '/admin/forgot-password', '/admin/reset-password'];
-
-function CamelMark() {
-  return (
-    <svg viewBox="0 0 64 40" className="h-8 w-12 text-gold-400" fill="currentColor" aria-hidden="true">
-      <path d="M8 30c2-8 8-12 14-12 2-6 8-10 14-8 3-5 10-6 14-2 3-1 7 1 8 4 4 0 7 3 6 7H10c-2 0-3-1-2-3zm8 2h6v6h-6zm28 0h6v6h-6z" />
-    </svg>
-  );
-}
 
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
@@ -148,8 +141,7 @@ export default function AdminLayout({ children }) {
     <div className="admin-shell min-h-screen bg-[#f4efe7] lg:grid lg:grid-cols-[250px_1fr]">
       <div className="flex items-center justify-between bg-[#14100c] px-4 py-4 text-cream lg:hidden">
         <div className="flex items-center gap-3">
-          <CamelMark />
-          <p className="font-display text-lg">{brand}</p>
+          <BrandLogo src={settings?.logo?.url} name={brand} size={36} compact />
         </div>
         <button onClick={() => setMenuOpen((v) => !v)} aria-label="Toggle admin menu" className="rounded-full p-2 hover:bg-white/10">
           <Menu />
@@ -165,15 +157,7 @@ export default function AdminLayout({ children }) {
         )}
         <div className="relative z-10 px-5 py-6">
           <div className="flex items-center gap-3">
-            {settings?.logo?.url ? (
-              <img src={settings.logo.url} alt="" className="h-10 w-10 rounded-xl object-cover" />
-            ) : (
-              <CamelMark />
-            )}
-            <div>
-              <p className="font-display text-xl leading-none">{brand.split(' ')[0]}</p>
-              <p className="font-display text-xl leading-none text-gold-400">{brand.split(' ').slice(1).join(' ') || 'Travels'}</p>
-            </div>
+            <BrandLogo src={settings?.logo?.url} name={brand} size={48} compact />
           </div>
         </div>
         <nav className="relative z-10 flex flex-1 flex-col gap-1 px-3 pb-4">

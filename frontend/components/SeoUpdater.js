@@ -19,7 +19,18 @@ export default function SeoUpdater() {
   const { settings, tx } = useSite();
 
   useEffect(() => {
-    if (!settings || pathname?.startsWith('/admin')) return;
+    if (!settings) return;
+    if (pathname?.startsWith('/admin')) {
+      const favicon = settings.favicon?.url || settings.logo?.url || '/logo.jpg';
+      let adminIcon = document.querySelector("link[rel='icon']");
+      if (!adminIcon) {
+        adminIcon = document.createElement('link');
+        adminIcon.setAttribute('rel', 'icon');
+        document.head.appendChild(adminIcon);
+      }
+      adminIcon.setAttribute('href', favicon);
+      return;
+    }
 
     const pageKey = PAGE_MAP[pathname];
     const pageSeo = pageKey ? settings.seo?.pages?.[pageKey] : null;
@@ -36,15 +47,14 @@ export default function SeoUpdater() {
     }
     meta.setAttribute('content', description);
 
-    if (settings.favicon?.url) {
-      let link = document.querySelector("link[rel='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'icon');
-        document.head.appendChild(link);
-      }
-      link.setAttribute('href', settings.favicon.url);
+    const favicon = settings.favicon?.url || settings.logo?.url || '/logo.jpg';
+    let link = document.querySelector("link[rel='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'icon');
+      document.head.appendChild(link);
     }
+    link.setAttribute('href', favicon);
   }, [settings, pathname, tx]);
 
   return null;

@@ -24,6 +24,11 @@ const arabic = Noto_Naskh_Arabic({
 export const metadata = {
   title: 'Golden Desert Travels',
   description: 'Luxury Moroccan desert journeys',
+  icons: {
+    icon: '/logo.jpg',
+    shortcut: '/logo.jpg',
+    apple: '/logo.jpg',
+  },
 };
 
 export default function RootLayout({ children }) {

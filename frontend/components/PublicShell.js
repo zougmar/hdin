@@ -10,7 +10,14 @@ export default function PublicShell({ children }) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
 
-  if (isAdmin) return children;
+  if (isAdmin) {
+    return (
+      <>
+        <SeoUpdater />
+        {children}
+      </>
+    );
+  }
 
   return (
     <>

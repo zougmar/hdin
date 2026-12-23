@@ -484,8 +484,8 @@ async function seed() {
       'Private Reisen in die goldene Sahara',
       'رحلات خاصة إلى الصحراء الذهبية'
     ),
-    logo: { url: '' },
-    favicon: { url: '' },
+    logo: { url: '/logo.jpg' },
+    favicon: { url: '/logo.jpg' },
     phone: '+212 600 000 000',
     whatsapp: '212600000000',
     email: 'hello@aureliadunes.com',

@@ -1,12 +1,27 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+function trimSlash(value) {
+  return String(value || '').replace(/\/$/, '');
+}
 
 export function getApiUrl() {
-  return API_URL;
+  if (typeof window === 'undefined' && process.env.BACKEND_URL) {
+    return `${trimSlash(process.env.BACKEND_URL)}/api`;
+  }
+
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return trimSlash(process.env.NEXT_PUBLIC_API_URL);
+  }
+
+  if (typeof window !== 'undefined') {
+    return '/api';
+  }
+
+  return 'http://localhost:5000/api';
 }
 
 export async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const apiUrl = getApiUrl();
 
   if (!isForm && options.body && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
@@ -19,7 +34,7 @@ export async function api(path, options = {}) {
     }
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${apiUrl}${path}`, {
     ...options,
     headers: {
       ...headers,
@@ -31,7 +46,7 @@ export async function api(path, options = {}) {
   });
 
   if (response.status === 304) {
-    const retry = await fetch(`${API_URL}${path}${path.includes('?') ? '&' : '?'}_=${Date.now()}`, {
+    const retry = await fetch(`${apiUrl}${path}${path.includes('?') ? '&' : '?'}_=${Date.now()}`, {
       ...options,
       headers,
       cache: 'reload',

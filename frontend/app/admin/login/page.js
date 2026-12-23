@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 import { api } from '@/lib/api';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -33,8 +34,8 @@ export default function AdminLoginPage() {
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-950 px-5">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(196,163,90,0.22),_transparent_42%)]" />
       <form onSubmit={onSubmit} className="relative w-full max-w-md rounded-[32px] border border-white/10 bg-cream p-8 shadow-luxe">
-        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-ink-950 text-gold-400">
-          <ShieldCheck size={22} />
+        <div className="mb-5">
+          <BrandLogo size={72} showName={false} />
         </div>
         <p className="text-xs uppercase tracking-[0.3em] text-gold-600">Admin access</p>
         <h1 className="mt-2 font-display text-4xl">Golden Desert Travels</h1>

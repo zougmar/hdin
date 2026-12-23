@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSite } from '@/context/SiteContext';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Footer() {
   const { settings, tx, label } = useSite();
@@ -11,7 +12,7 @@ export default function Footer() {
     <footer className="mt-24 bg-ink-950 text-sand-100">
       <div className="container-luxe grid gap-10 py-16 md:grid-cols-4">
         <div className="md:col-span-2">
-          <p className="font-display text-3xl text-cream">{name}</p>
+          <BrandLogo src={settings?.logo?.url} name={name} size={64} />
           <p className="mt-4 max-w-md text-sm leading-7 text-sand-200">{tx(settings?.footer?.about)}</p>
         </div>
         <div>

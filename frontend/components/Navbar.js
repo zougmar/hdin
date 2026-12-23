@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { LOCALES } from '@/lib/i18n';
 import { useSite } from '@/context/SiteContext';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -41,11 +42,7 @@ export default function Navbar() {
     >
       <div className="container-luxe flex h-20 items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3">
-          {settings?.logo?.url ? (
-            <img src={settings.logo.url} alt={name} className="h-10 w-auto" />
-          ) : (
-            <span className="font-display text-2xl tracking-wide">{name}</span>
-          )}
+          <BrandLogo src={settings?.logo?.url} name={name} size={46} />
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex">

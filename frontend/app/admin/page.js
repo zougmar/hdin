@@ -5,7 +5,12 @@ import Link from 'next/link';
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -36,6 +41,8 @@ function formatDelta(value, suffix = '') {
 function coverOf(tour) {
   return tour?.images?.find((image) => image.isCover)?.url || tour?.images?.[0]?.url || '';
 }
+
+const DOUGHNUT_COLORS = ['#C4A35A', '#1F7A4D', '#B85C38'];
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
@@ -134,6 +141,56 @@ export default function AdminDashboardPage() {
             </div>
           );
         })}
+      </section>
+
+      <section className="grid gap-5 xl:grid-cols-2">
+        <div className="rounded-[24px] bg-white p-5 shadow-[0_16px_40px_rgba(20,14,10,0.06)]">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl">Bookings Column Chart</h2>
+            <span className="rounded-full bg-sand-50 px-3 py-1 text-xs text-ink-700">Last 12 Months</span>
+          </div>
+          <div className="mt-4 h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stats.monthly || []}>
+                <CartesianGrid stroke="#EFE4D4" strokeDasharray="3 3" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Bar dataKey="bookings" fill="#C4A35A" radius={[10, 10, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        <div className="rounded-[24px] bg-white p-5 shadow-[0_16px_40px_rgba(20,14,10,0.06)]">
+          <h2 className="font-display text-2xl">Booking Status Doughnut</h2>
+          <div className="mt-4 h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={stats.statusBreakdown || []}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={70}
+                  outerRadius={104}
+                  paddingAngle={4}
+                >
+                  {(stats.statusBreakdown || []).map((entry, index) => (
+                    <Cell key={entry.name} fill={DOUGHNUT_COLORS[index % DOUGHNUT_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex flex-wrap justify-center gap-4 text-sm">
+            {(stats.statusBreakdown || []).map((item, index) => (
+              <span key={item.name} className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: DOUGHNUT_COLORS[index % DOUGHNUT_COLORS.length] }} />
+                {item.name}: {item.value}
+              </span>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[1.15fr_1.15fr_0.7fr]">
