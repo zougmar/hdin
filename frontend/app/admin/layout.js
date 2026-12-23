@@ -200,10 +200,13 @@ export default function AdminLayout({ children }) {
         className={`${menuOpen ? 'flex' : 'hidden'} ${sidebarOpen ? 'lg:flex' : 'lg:hidden'} relative min-h-screen flex-col overflow-hidden bg-[#14100c] text-cream`}
       >
         {hero && (
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-cover bg-bottom opacity-35"
-            style={{ backgroundImage: `url(${hero})` }}
-          />
+          <>
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${hero})` }}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#14100c]/88 via-[#14100c]/78 to-[#14100c]/90" />
+          </>
         )}
         <div className="relative z-10 px-5 py-6">
           <BrandLogo src={settings?.logo?.url} name={brand} size={48} compact />
