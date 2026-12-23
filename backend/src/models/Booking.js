@@ -11,13 +11,31 @@ const bookingSchema = new mongoose.Schema(
     },
     tour: { type: mongoose.Schema.Types.ObjectId, ref: 'Tour', required: true },
     tourTitle: { type: String, default: '' },
+    destinationName: { type: String, default: '' },
     travelDate: { type: Date, required: true },
+    returnDate: { type: Date },
+    startTime: { type: String, default: '08:00' },
+    eventType: {
+      type: String,
+      enum: ['tour', 'departure', 'arrival', 'pickup', 'private'],
+      default: 'tour',
+    },
     travelers: { type: Number, required: true, min: 1, max: 30 },
     currency: { type: String, enum: ['MAD', 'EUR', 'USD'], default: 'EUR' },
     unitPrice: { type: Number, required: true, min: 0 },
     totalPrice: { type: Number, required: true, min: 0 },
+    deposit: { type: Number, default: 0, min: 0 },
     notes: { type: String, default: '', maxlength: 2000 },
+    internalNotes: { type: String, default: '', maxlength: 2000 },
     language: { type: String, enum: ['en', 'fr', 'de', 'ar'], default: 'en' },
+    driver: { type: mongoose.Schema.Types.ObjectId, ref: 'Driver' },
+    vehicle: { type: mongoose.Schema.Types.ObjectId, ref: 'Vehicle' },
+    hotelName: { type: String, default: '' },
+    hotelCheckIn: { type: Date },
+    hotelCheckOut: { type: Date },
+    campName: { type: String, default: '' },
+    campCheckIn: { type: Date },
+    campCheckOut: { type: Date },
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'cancelled'],
@@ -28,5 +46,6 @@ const bookingSchema = new mongoose.Schema(
 );
 
 bookingSchema.index({ status: 1, createdAt: -1 });
+bookingSchema.index({ travelDate: 1, returnDate: 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);

@@ -112,13 +112,19 @@ const createBooking = asyncHandler(async (req, res) => {
   const unitPrice = tour.prices[currency];
   const locale = req.body.language || 'en';
 
+  const travelDate = new Date(req.body.travelDate);
+  const returnDate = new Date(travelDate);
+  returnDate.setDate(returnDate.getDate() + Math.max((tour.durationDays || 1) - 1, 0));
+
   const booking = await Booking.create({
     customerName: req.body.customerName,
     email: req.body.email,
     phone: req.body.phone,
     tour: tour._id,
     tourTitle: pickLocale(tour.title, locale),
-    travelDate: req.body.travelDate,
+    destinationName: pickLocale(tour.destinationName, locale),
+    travelDate,
+    returnDate,
     travelers,
     currency,
     unitPrice,

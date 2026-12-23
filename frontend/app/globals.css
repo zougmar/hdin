@@ -106,3 +106,7 @@ nextjs-portal {
 .admin-shell .input-luxe:hover {
   @apply border-gold-400;
 }
+
+.admin-shell {
+  overflow-x: hidden;
+}

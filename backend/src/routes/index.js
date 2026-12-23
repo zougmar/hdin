@@ -5,6 +5,9 @@ const { upload } = require('../middleware/upload');
 const auth = require('../controllers/authController');
 const publicController = require('../controllers/publicController');
 const admin = require('../controllers/adminController');
+const calendar = require('../controllers/calendarController');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendStoredFile } = require('../utils/uploadImage');
 
 const router = express.Router();
 
@@ -25,6 +28,7 @@ const formLimiter = rateLimit({
 });
 
 router.get('/health', (req, res) => res.json({ ok: true }));
+router.get('/files/:id', asyncHandler(sendStoredFile));
 
 router.get('/settings', publicController.getSettings);
 router.get('/homepage', publicController.getHomepage);
@@ -59,7 +63,22 @@ router.post('/admin/destinations', authorize('superadmin', 'admin', 'editor'), a
 router.put('/admin/destinations/:id', authorize('superadmin', 'admin', 'editor'), admin.updateDestination);
 router.delete('/admin/destinations/:id', authorize('superadmin', 'admin'), admin.deleteDestination);
 
+router.get('/admin/calendar', calendar.getCalendar);
+router.post('/admin/calendar/bookings', authorize('superadmin', 'admin', 'editor'), calendar.createBooking);
+router.put('/admin/calendar/bookings/:id', authorize('superadmin', 'admin', 'editor'), calendar.updateManagedBooking);
+router.patch('/admin/calendar/:id/reschedule', authorize('superadmin', 'admin', 'editor'), calendar.rescheduleBooking);
+router.post('/admin/calendar/events', authorize('superadmin', 'admin', 'editor'), calendar.createCalendarEvent);
+router.put('/admin/calendar/events/:id', authorize('superadmin', 'admin', 'editor'), calendar.updateCalendarEvent);
+router.delete('/admin/calendar/events/:id', authorize('superadmin', 'admin'), calendar.deleteCalendarEvent);
+router.get('/admin/drivers', calendar.listDrivers);
+router.post('/admin/drivers', authorize('superadmin', 'admin'), calendar.createDriver);
+router.put('/admin/drivers/:id', authorize('superadmin', 'admin'), calendar.updateDriver);
+router.get('/admin/vehicles', calendar.listVehicles);
+router.post('/admin/vehicles', authorize('superadmin', 'admin'), calendar.createVehicle);
+router.put('/admin/vehicles/:id', authorize('superadmin', 'admin'), calendar.updateVehicle);
+
 router.get('/admin/bookings', admin.listBookings);
+router.post('/admin/bookings', authorize('superadmin', 'admin', 'editor'), calendar.createBooking);
 router.patch('/admin/bookings/:id', authorize('superadmin', 'admin', 'editor'), admin.updateBooking);
 router.delete('/admin/bookings/:id', authorize('superadmin', 'admin'), admin.deleteBooking);
 

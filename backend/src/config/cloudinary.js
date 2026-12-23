@@ -1,10 +1,11 @@
 const cloudinary = require('cloudinary').v2;
 
 function isCloudinaryConfigured() {
-  return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
+  return [process.env.CLOUDINARY_CLOUD_NAME, process.env.CLOUDINARY_API_KEY, process.env.CLOUDINARY_API_SECRET].every(
+    (value) => {
+      const text = String(value || '').trim();
+      return Boolean(text) && !/^your_/i.test(text);
+    }
   );
 }
 

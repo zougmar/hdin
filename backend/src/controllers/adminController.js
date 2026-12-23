@@ -247,7 +247,11 @@ const deleteDestination = asyncHandler(async (req, res) => {
 const listBookings = asyncHandler(async (req, res) => {
   const filter = {};
   if (req.query.status) filter.status = req.query.status;
-  const bookings = await Booking.find(filter).populate('tour', 'title slug prices').sort({ createdAt: -1 });
+  const bookings = await Booking.find(filter)
+    .populate('tour', 'title slug prices durationDays destinationName')
+    .populate('driver', 'name phone')
+    .populate('vehicle', 'name plate seats')
+    .sort({ createdAt: -1 });
   res.json(bookings);
 });
 
@@ -257,9 +261,31 @@ const updateBooking = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Invalid booking status' });
   }
   const updates = {};
-  if (req.body.status) updates.status = req.body.status;
-  if (req.body.customerPhoto) updates.customerPhoto = req.body.customerPhoto;
-  const booking = await Booking.findByIdAndUpdate(req.params.id, updates, { new: true }).populate('tour', 'title slug');
+  [
+    'status',
+    'customerPhoto',
+    'customerName',
+    'email',
+    'phone',
+    'travelDate',
+    'returnDate',
+    'travelers',
+    'deposit',
+    'notes',
+    'internalNotes',
+    'driver',
+    'vehicle',
+    'hotelName',
+    'campName',
+    'startTime',
+    'eventType',
+  ].forEach((field) => {
+    if (req.body[field] !== undefined) updates[field] = req.body[field];
+  });
+  const booking = await Booking.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true })
+    .populate('tour', 'title slug durationDays destinationName')
+    .populate('driver', 'name phone')
+    .populate('vehicle', 'name plate seats');
   if (!booking) return res.status(404).json({ message: 'Booking not found' });
   res.json(booking);
 });
@@ -375,7 +401,7 @@ const uploadMedia = asyncHandler(async (req, res) => {
   const uploaded = [];
 
   for (const file of files) {
-    const asset = await uploadBuffer(file, folder);
+    const asset = await uploadBuffer(file, folder, req);
     const media = await Media.create({
       ...asset,
       uploadedBy: req.admin._id,
@@ -392,7 +418,7 @@ const replaceMedia = asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'Replacement file is required' });
 
   await deleteAsset(media.publicId, media.resourceType);
-  const asset = await uploadBuffer(req.file, media.folder || 'aurelia-dunes');
+  const asset = await uploadBuffer(req.file, media.folder || 'aurelia-dunes', req);
   Object.assign(media, asset);
   await media.save();
   res.json(media);

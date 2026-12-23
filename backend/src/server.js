@@ -7,7 +7,7 @@ app.listen(PORT, () => {
   console.log(
     isCloudinaryConfigured()
       ? 'Cloudinary uploads enabled'
-      : 'Cloudinary not configured — using local upload fallback'
+      : 'Cloudinary not configured — using local or database upload fallback'
   );
   console.log(`API running on http://localhost:${PORT}`);
 });

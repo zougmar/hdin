@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
-  CalendarCheck,
+  CalendarDays,
   ChevronDown,
   Image as ImageIcon,
   Inbox,
@@ -32,6 +32,7 @@ const NAV_GROUPS = [
   {
     title: 'Requests',
     links: [
+      { href: '/admin/calendar', label: 'Calendar', icon: CalendarDays, badgeKey: 'pendingBookings' },
       { href: '/admin/requests', label: 'Requests', icon: Inbox, badgeKey: 'pendingBookings' },
       { href: '/admin/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'unreadMessages' },
     ],
@@ -75,6 +76,7 @@ export default function AdminLayout({ children }) {
   const [stats, setStats] = useState(null);
   const [settings, setSettings] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -113,6 +115,11 @@ export default function AdminLayout({ children }) {
   }, [isPublic, pathname, router]);
 
   useEffect(() => {
+    const stored = localStorage.getItem('aurelia_admin_sidebar');
+    if (stored === '0') setSidebarOpen(false);
+  }, []);
+
+  useEffect(() => {
     const onUpdate = () => {
       loadAdmin().catch(() => {});
       loadChrome();
@@ -120,6 +127,18 @@ export default function AdminLayout({ children }) {
     window.addEventListener('admin-updated', onUpdate);
     return () => window.removeEventListener('admin-updated', onUpdate);
   }, []);
+
+  const toggleSidebar = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMenuOpen((value) => !value);
+      return;
+    }
+    setSidebarOpen((value) => {
+      const next = !value;
+      localStorage.setItem('aurelia_admin_sidebar', next ? '1' : '0');
+      return next;
+    });
+  };
 
   const searchLive = async (value) => {
     setQuery(value);
@@ -161,17 +180,19 @@ export default function AdminLayout({ children }) {
   };
 
   return (
-    <div className="admin-shell min-h-screen bg-[#f4efe7] lg:grid lg:grid-cols-[260px_1fr]">
+    <div className={`admin-shell min-h-screen overflow-x-hidden bg-[#f4efe7] ${sidebarOpen ? 'lg:grid lg:grid-cols-[260px_1fr]' : 'lg:grid lg:grid-cols-1'}`}>
       <div className="flex items-center justify-between bg-[#14100c] px-4 py-4 text-cream lg:hidden">
         <div className="flex items-center gap-3">
           <BrandLogo src={settings?.logo?.url} name={brand} size={36} compact />
         </div>
-        <button onClick={() => setMenuOpen((v) => !v)} aria-label="Toggle admin menu" className="rounded-full p-2 hover:bg-white/10">
+        <button onClick={toggleSidebar} aria-label="Toggle admin menu" className="rounded-full p-2 hover:bg-white/10">
           <Menu />
         </button>
       </div>
 
-      <aside className={`${menuOpen ? 'flex' : 'hidden'} relative min-h-screen flex-col overflow-hidden bg-[#14100c] text-cream lg:flex`}>
+      <aside
+        className={`${menuOpen ? 'flex' : 'hidden'} ${sidebarOpen ? 'lg:flex' : 'lg:hidden'} relative min-h-screen flex-col overflow-hidden bg-[#14100c] text-cream`}
+      >
         {hero && (
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-cover bg-bottom opacity-35"
@@ -224,7 +245,7 @@ export default function AdminLayout({ children }) {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-[#eadfce] bg-white/90 px-4 py-3 backdrop-blur md:px-6">
-          <button className="hidden rounded-xl p-2 hover:bg-sand-50 lg:inline-flex" onClick={() => setMenuOpen((v) => !v)} aria-label="Toggle sidebar">
+          <button className="hidden rounded-xl p-2 hover:bg-sand-50 lg:inline-flex" onClick={toggleSidebar} aria-label="Toggle sidebar">
             <Menu size={18} />
           </button>
           <div className="relative min-w-[220px] flex-1">
