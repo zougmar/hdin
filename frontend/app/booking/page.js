@@ -8,9 +8,28 @@ import { CalendarDays, CheckCircle2, Mail, MapPinned, Phone, Users, X } from 'lu
 import { api } from '@/lib/api';
 import { useSite } from '@/context/SiteContext';
 import { useAlert } from '@/context/AlertContext';
-import { formatPrice } from '@/lib/i18n';
+import { formatPrice, LOCALES } from '@/lib/i18n';
+import { todayInputDate } from '@/lib/dates';
 import PageHero from '@/components/PageHero';
 import BrandLogo from '@/components/BrandLogo';
+
+const EMPTY_FORM = {
+  tourId: '',
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
+  whatsapp: '',
+  nationality: '',
+  countryOfResidence: '',
+  language: 'en',
+  travelDate: '',
+  travelers: 2,
+  hotelName: '',
+  pickupLocation: '',
+  specialRequests: '',
+  notes: '',
+};
 
 function BookingForm() {
   const searchParams = useSearchParams();
@@ -21,43 +40,70 @@ function BookingForm() {
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
   const [form, setForm] = useState({
+    ...EMPTY_FORM,
     tourId: searchParams.get('tour') || '',
-    customerName: '',
-    email: '',
-    phone: '',
-    travelDate: '',
-    travelers: 2,
-    notes: '',
+    language: locale || 'en',
   });
 
   useEffect(() => {
     api('/tours').then(setTours).catch(() => setTours([]));
   }, []);
 
+  useEffect(() => {
+    setForm((current) => ({ ...current, language: locale || current.language }));
+  }, [locale]);
+
   const selected = useMemo(() => tours.find((tour) => tour._id === form.tourId), [tours, form.tourId]);
   const total = selected ? selected.prices[currency] * Number(form.travelers || 1) : 0;
 
+  const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+
+  const validate = () => {
+    if (!form.tourId) return label('bookingSelectTour');
+    if (!form.firstName.trim() || !form.lastName.trim()) return label('bookingNameRequired');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return label('bookingEmailInvalid');
+    if (!form.phone.trim()) return label('bookingPhoneRequired');
+    if (!form.whatsapp.trim()) return label('bookingWhatsappRequired');
+    if (!form.nationality.trim() || !form.countryOfResidence.trim()) return label('bookingNationalityRequired');
+    if (!form.travelDate) return label('bookingDateRequired');
+    const travelers = Number(form.travelers);
+    if (!Number.isInteger(travelers) || travelers < 1 || travelers > 30) return label('bookingTravelersInvalid');
+    if (!form.hotelName.trim()) return label('bookingHotelRequired');
+    if (!form.pickupLocation.trim()) return label('bookingPickupRequired');
+    return '';
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
+    const message = validate();
+    if (message) {
+      setError(message);
+      notify({ type: 'error', title: label('alertError'), message });
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const data = await api('/bookings', {
         method: 'POST',
-        body: { ...form, travelers: Number(form.travelers), currency, language: locale },
+        body: {
+          ...form,
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          customerName: `${form.firstName.trim()} ${form.lastName.trim()}`,
+          travelers: Number(form.travelers),
+          currency,
+          language: form.language || locale,
+        },
       });
       setConfirmation({
         ...data.booking,
         tourTitle: data.booking.tourTitle || (selected ? tx(selected.title) : ''),
       });
       setForm({
+        ...EMPTY_FORM,
         tourId: form.tourId,
-        customerName: '',
-        email: '',
-        phone: '',
-        travelDate: '',
-        travelers: 2,
-        notes: '',
+        language: locale || 'en',
       });
     } catch (err) {
       setError(err.message);
@@ -71,21 +117,88 @@ function BookingForm() {
     <>
       <PageHero title={label('booking')} subtitle={tx(settings?.tagline)} image={settings?.seo?.ogImage} />
       <section className="container-luxe grid gap-10 py-16 lg:grid-cols-[1.2fr_0.8fr]">
-        <form onSubmit={onSubmit} className="space-y-4 rounded-[28px] bg-white p-8 shadow-luxe">
-          <select className="input-luxe" value={form.tourId} onChange={(e) => setForm({ ...form, tourId: e.target.value })} required>
-            <option value="">{label('tours')}</option>
-            {tours.map((tour) => (
-              <option key={tour._id} value={tour._id}>
-                {tx(tour.title)}
-              </option>
-            ))}
-          </select>
-          <input className="input-luxe" placeholder={label('fullName')} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required />
-          <input className="input-luxe" type="email" placeholder={label('email')} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-          <input className="input-luxe" placeholder={label('phone')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
-          <input className="input-luxe" type="date" value={form.travelDate} onChange={(e) => setForm({ ...form, travelDate: e.target.value })} required />
-          <input className="input-luxe" type="number" min="1" max="30" value={form.travelers} onChange={(e) => setForm({ ...form, travelers: e.target.value })} required />
-          <textarea className="input-luxe min-h-28" placeholder={label('notes')} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        <form onSubmit={onSubmit} className="space-y-4 rounded-[28px] bg-white p-5 shadow-luxe md:p-8" noValidate>
+          <label className="block text-sm text-ink-700">
+            {label('tours')}
+            <select className="input-luxe mt-1" value={form.tourId} onChange={(e) => update('tourId', e.target.value)} required>
+              <option value="">{label('tours')}</option>
+              {tours.map((tour) => (
+                <option key={tour._id} value={tour._id}>
+                  {tx(tour.title)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm text-ink-700">
+              {label('firstName')}
+              <input className="input-luxe mt-1" value={form.firstName} onChange={(e) => update('firstName', e.target.value)} required />
+            </label>
+            <label className="block text-sm text-ink-700">
+              {label('lastName')}
+              <input className="input-luxe mt-1" value={form.lastName} onChange={(e) => update('lastName', e.target.value)} required />
+            </label>
+          </div>
+          <label className="block text-sm text-ink-700">
+            {label('email')}
+            <input className="input-luxe mt-1" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} required />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm text-ink-700">
+              {label('phone')}
+              <input className="input-luxe mt-1" value={form.phone} onChange={(e) => update('phone', e.target.value)} required />
+            </label>
+            <label className="block text-sm text-ink-700">
+              {label('whatsappNumber')}
+              <input className="input-luxe mt-1" value={form.whatsapp} onChange={(e) => update('whatsapp', e.target.value)} required />
+            </label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm text-ink-700">
+              {label('nationality')}
+              <input className="input-luxe mt-1" value={form.nationality} onChange={(e) => update('nationality', e.target.value)} required />
+            </label>
+            <label className="block text-sm text-ink-700">
+              {label('countryOfResidence')}
+              <input className="input-luxe mt-1" value={form.countryOfResidence} onChange={(e) => update('countryOfResidence', e.target.value)} required />
+            </label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm text-ink-700">
+              {label('preferredLanguage')}
+              <select className="input-luxe mt-1" value={form.language} onChange={(e) => update('language', e.target.value)}>
+                {LOCALES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm text-ink-700">
+              {label('travelDate')}
+              <input className="input-luxe mt-1" type="date" min={todayInputDate()} value={form.travelDate} onChange={(e) => update('travelDate', e.target.value)} required />
+            </label>
+          </div>
+          <label className="block text-sm text-ink-700">
+            {label('numberOfTravelers')}
+            <input className="input-luxe mt-1" type="number" min="1" max="30" value={form.travelers} onChange={(e) => update('travelers', e.target.value)} required />
+          </label>
+          <label className="block text-sm text-ink-700">
+            {label('hotelAccommodation')}
+            <input className="input-luxe mt-1" value={form.hotelName} onChange={(e) => update('hotelName', e.target.value)} required />
+          </label>
+          <label className="block text-sm text-ink-700">
+            {label('pickupLocation')}
+            <input className="input-luxe mt-1" value={form.pickupLocation} onChange={(e) => update('pickupLocation', e.target.value)} required />
+          </label>
+          <label className="block text-sm text-ink-700">
+            {label('specialRequests')}
+            <textarea className="input-luxe mt-1 min-h-24" value={form.specialRequests} onChange={(e) => update('specialRequests', e.target.value)} />
+          </label>
+          <label className="block text-sm text-ink-700">
+            {label('additionalComments')}
+            <textarea className="input-luxe mt-1 min-h-24" value={form.notes} onChange={(e) => update('notes', e.target.value)} />
+          </label>
           <button className="btn-gold w-full sm:w-auto" type="submit" disabled={busy}>
             {busy ? label('sendingRequest') : label('submitBooking')}
           </button>

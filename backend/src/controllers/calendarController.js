@@ -126,6 +126,16 @@ function serializeBooking(booking) {
           seats: booking.vehicle.seats || 0,
         }
       : null,
+    firstName: booking.firstName || '',
+    lastName: booking.lastName || '',
+    whatsapp: booking.whatsapp || '',
+    nationality: booking.nationality || '',
+    countryOfResidence: booking.countryOfResidence || '',
+    pickupLocation: booking.pickupLocation || '',
+    specialRequests: booking.specialRequests || '',
+    group: booking.group
+      ? { id: String(booking.group._id || booking.group), name: booking.group.name || '', groupCode: booking.group.groupCode || '' }
+      : null,
     hotelName: booking.hotelName || '',
     hotelCheckIn: booking.hotelCheckIn || null,
     hotelCheckOut: booking.hotelCheckOut || null,
@@ -234,6 +244,7 @@ async function loadCalendarItems() {
       .populate('tour', 'title slug durationDays destinationName destination images prices')
       .populate('driver', 'name phone')
       .populate('vehicle', 'name plate seats')
+      .populate('group', 'name groupCode')
       .sort({ travelDate: 1 }),
     CalendarEvent.find().populate('driver', 'name phone').populate('vehicle', 'name plate seats').sort({ startDate: 1 }),
   ]);

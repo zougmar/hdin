@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
+  Users,
   LogOut,
   Map,
   Menu,
@@ -35,6 +36,7 @@ const NAV_GROUPS = [
     links: [
       { href: '/admin/calendar', label: 'Calendar', icon: CalendarDays, badgeKey: 'pendingBookings' },
       { href: '/admin/requests', label: 'Requests', icon: Inbox, badgeKey: 'pendingBookings' },
+      { href: '/admin/groups', label: 'Groups', icon: Users },
       { href: '/admin/messages', label: 'Messages', icon: MessageSquare, badgeKey: 'unreadMessages' },
     ],
   },

@@ -3,8 +3,16 @@ const mongoose = require('mongoose');
 const bookingSchema = new mongoose.Schema(
   {
     customerName: { type: String, required: true, trim: true },
+    firstName: { type: String, default: '', trim: true },
+    lastName: { type: String, default: '', trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     phone: { type: String, required: true, trim: true },
+    whatsapp: { type: String, default: '', trim: true },
+    nationality: { type: String, default: '', trim: true },
+    countryOfResidence: { type: String, default: '', trim: true },
+    pickupLocation: { type: String, default: '', trim: true },
+    specialRequests: { type: String, default: '', maxlength: 2000 },
+    group: { type: mongoose.Schema.Types.ObjectId, ref: 'TravelGroup' },
     customerPhoto: {
       url: { type: String, default: '' },
       publicId: { type: String, default: '' },
@@ -47,5 +55,6 @@ const bookingSchema = new mongoose.Schema(
 
 bookingSchema.index({ status: 1, createdAt: -1 });
 bookingSchema.index({ travelDate: 1, returnDate: 1 });
+bookingSchema.index({ group: 1, status: 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);

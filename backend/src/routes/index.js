@@ -6,6 +6,7 @@ const auth = require('../controllers/authController');
 const publicController = require('../controllers/publicController');
 const admin = require('../controllers/adminController');
 const calendar = require('../controllers/calendarController');
+const groups = require('../controllers/groupController');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendStoredFile } = require('../utils/uploadImage');
 
@@ -76,6 +77,17 @@ router.put('/admin/drivers/:id', authorize('superadmin', 'admin'), calendar.upda
 router.get('/admin/vehicles', calendar.listVehicles);
 router.post('/admin/vehicles', authorize('superadmin', 'admin'), calendar.createVehicle);
 router.put('/admin/vehicles/:id', authorize('superadmin', 'admin'), calendar.updateVehicle);
+
+router.get('/admin/groups/available', groups.listAvailableGroups);
+router.get('/admin/groups', groups.listGroups);
+router.post('/admin/groups', authorize('superadmin', 'admin', 'editor'), groups.createGroup);
+router.get('/admin/groups/:id', groups.getGroup);
+router.put('/admin/groups/:id', authorize('superadmin', 'admin', 'editor'), groups.updateGroup);
+router.delete('/admin/groups/:id', authorize('superadmin', 'admin'), groups.deleteGroup);
+router.post('/admin/groups/:id/assign', authorize('superadmin', 'admin', 'editor'), groups.assignBooking);
+router.post('/admin/groups/:id/unassign', authorize('superadmin', 'admin', 'editor'), groups.unassignBooking);
+router.post('/admin/groups/:id/move', authorize('superadmin', 'admin', 'editor'), groups.moveBooking);
+router.patch('/admin/groups/:id/bookings/:bookingId', authorize('superadmin', 'admin', 'editor'), groups.updateAssignedTravelers);
 
 router.get('/admin/bookings', admin.listBookings);
 router.post('/admin/bookings', authorize('superadmin', 'admin', 'editor'), calendar.createBooking);

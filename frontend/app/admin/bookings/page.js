@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { toInputDate } from '@/lib/dates';
 import { useAlert } from '@/context/AlertContext';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 import ImageUploader from '@/components/admin/ImageUploader';
@@ -61,6 +62,8 @@ function RequestsWorkspace() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [busy, setBusy] = useState(false);
+  const [groups, setGroups] = useState([]);
+  const [groupId, setGroupId] = useState('');
 
   const load = () => api('/admin/bookings').then(setBookings);
   useEffect(() => {
@@ -87,6 +90,49 @@ function RequestsWorkspace() {
   }, [bookings, filter, query]);
 
   const selected = bookings.find((item) => item._id === selectedId) || null;
+
+  useEffect(() => {
+    if (!selected) {
+      setGroups([]);
+      setGroupId('');
+      return;
+    }
+    const tourId = selected.tour?._id || selected.tour;
+    const date = selected.travelDate ? toInputDate(selected.travelDate) : '';
+    api(`/admin/groups/available?tour=${tourId}&date=${date}&travelers=${selected.travelers}`)
+      .then(setGroups)
+      .catch(() => setGroups([]));
+    setGroupId(selected.group?._id || selected.group || '');
+  }, [selected]);
+
+  const assignGroup = async () => {
+    if (!selected || !groupId) return;
+    setBusy(true);
+    try {
+      await api(`/admin/groups/${groupId}/assign`, { method: 'POST', body: { bookingId: selected._id } });
+      await load();
+      notify({ type: 'success', title: 'Assigned to group', message: 'The booking travelers were added to the selected group.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not assign group', message: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unassignGroup = async () => {
+    if (!selected?.group) return;
+    setBusy(true);
+    try {
+      const currentGroup = selected.group._id || selected.group;
+      await api(`/admin/groups/${currentGroup}/unassign`, { method: 'POST', body: { bookingId: selected._id } });
+      await load();
+      notify({ type: 'success', title: 'Removed from group', message: 'The booking is no longer assigned to a group.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not unassign group', message: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const openDetails = (id) => router.replace(`/admin/requests?id=${id}`);
   const closeDetails = () => router.replace('/admin/requests');
@@ -313,6 +359,26 @@ function RequestsWorkspace() {
                     <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">Language</dt>
                     <dd className="mt-1 text-sm">{LANGUAGE_LABELS[selected.language] || selected.language || 'English'}</dd>
                   </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">WhatsApp</dt>
+                    <dd className="mt-1 text-sm">{selected.whatsapp || selected.phone}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">Nationality</dt>
+                    <dd className="mt-1 text-sm">{selected.nationality || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">Country of residence</dt>
+                    <dd className="mt-1 text-sm">{selected.countryOfResidence || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">Pickup location</dt>
+                    <dd className="mt-1 text-sm">{selected.pickupLocation || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.16em] text-gold-600">Hotel / accommodation</dt>
+                    <dd className="mt-1 text-sm">{selected.hotelName || '—'}</dd>
+                  </div>
                 </dl>
               </section>
 
@@ -355,7 +421,34 @@ function RequestsWorkspace() {
 
               <section className="rounded-[22px] bg-white p-5 shadow-[0_12px_30px_rgba(20,14,10,0.05)]">
                 <h3 className="font-display text-2xl">Guest notes</h3>
-                <p className="mt-3 text-sm leading-7 text-ink-700">{selected.notes?.trim() || 'No notes were added with this request.'}</p>
+                <p className="mt-3 text-sm leading-7 text-ink-700">{selected.specialRequests?.trim() || 'No special requests.'}</p>
+                <p className="mt-3 text-sm leading-7 text-ink-700">{selected.notes?.trim() || 'No additional comments.'}</p>
+              </section>
+
+              <section className="rounded-[22px] bg-white p-5 shadow-[0_12px_30px_rgba(20,14,10,0.05)]">
+                <h3 className="font-display text-2xl">Travel group</h3>
+                <p className="mt-2 text-sm text-ink-700">
+                  {selected.group ? `Assigned to ${selected.group.groupCode || ''} ${selected.group.name || ''}`.trim() : 'Not assigned yet. Review the request, then choose a group.'}
+                </p>
+                <select className="input-luxe mt-4" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                  <option value="">Select a matching group</option>
+                  {groups.map((group) => (
+                    <option key={group._id} value={group._id} disabled={!group.canAssign && String(group._id) !== String(selected.group?._id || selected.group || '')}>
+                      {group.groupCode} · {group.name} · {group.availableSeats} seats left
+                    </option>
+                  ))}
+                </select>
+                {!groups.length && <p className="mt-2 text-sm text-ink-700">No groups match this tour and departure date.</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button className="admin-btn" type="button" disabled={busy || !groupId} onClick={assignGroup}>
+                    Assign to group
+                  </button>
+                  {selected.group && (
+                    <button className="admin-btn-ghost" type="button" disabled={busy} onClick={unassignGroup}>
+                      Remove from group
+                    </button>
+                  )}
+                </div>
               </section>
 
               <section className="rounded-[22px] bg-white p-5 shadow-[0_12px_30px_rgba(20,14,10,0.05)]">

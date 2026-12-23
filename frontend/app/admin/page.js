@@ -24,6 +24,7 @@ import {
   Clock3,
   Coins,
   Image as ImageIcon,
+  Users,
   Pencil,
   Plus,
   Trash2,
@@ -194,6 +195,27 @@ export default function AdminDashboardPage() {
                 </div>
               )}
             </div>
+          );
+        })}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {[
+          { label: 'Total Travelers', value: stats.totalTravelers || 0, icon: Users },
+          { label: 'Active Groups', value: stats.activeGroups || 0, icon: Users },
+          { label: 'Full Groups', value: stats.fullGroups || 0, icon: CheckCircle2 },
+          { label: 'Available Seats', value: stats.availableSeats || 0, icon: CalendarCheck },
+          { label: 'Upcoming Departures', value: stats.upcomingDepartures || 0, icon: CalendarDays },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link key={card.label} href="/admin/groups" className="rounded-[22px] bg-white p-4 shadow-[0_16px_40px_rgba(20,14,10,0.08)] transition hover:-translate-y-1 md:p-5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sand-100 text-gold-600">
+                <Icon size={18} />
+              </span>
+              <p className="mt-4 font-display text-2xl md:text-3xl">{card.value}</p>
+              <p className="mt-1 text-sm text-ink-700">{card.label}</p>
+            </Link>
           );
         })}
       </section>

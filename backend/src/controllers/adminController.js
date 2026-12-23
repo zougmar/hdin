@@ -7,6 +7,9 @@ const WebsiteSettings = require('../models/WebsiteSettings');
 const HomepageContent = require('../models/HomepageContent');
 const ContactMessage = require('../models/ContactMessage');
 const Media = require('../models/Media');
+const TravelGroup = require('../models/TravelGroup');
+const { serializeGroup, refreshGroupCapacity, occupiedSeats, ACTIVE_GROUP_STATUSES } = require('../utils/groups');
+const { startOfDay } = require('../utils/bookingDates');
 const asyncHandler = require('../utils/asyncHandler');
 const { uniqueSlug } = require('../utils/slug');
 const { uploadBuffer, deleteAsset } = require('../utils/uploadImage');
@@ -153,8 +156,30 @@ const getStats = asyncHandler(async (req, res) => {
     defaultCurrency: settings.defaultCurrency || 'EUR',
     logo: settings.logo,
     heroImage: homepage.hero?.media?.[0] || settings.about?.image || null,
+    ...(await groupDashboardStats()),
   });
 });
+
+async function groupDashboardStats() {
+  const groups = await TravelGroup.find({ status: { $ne: 'cancelled' } });
+  let availableSeats = 0;
+  let activeGroups = 0;
+  let fullGroups = 0;
+  let upcomingDepartures = 0;
+  const today = startOfDay(new Date());
+
+  for (const group of groups) {
+    const serialized = await serializeGroup(group);
+    if (ACTIVE_GROUP_STATUSES.includes(group.status)) {
+      activeGroups += 1;
+      availableSeats += serialized.availableSeats;
+    }
+    if (group.status === 'full' || (serialized.occupiedSeats > 0 && serialized.availableSeats === 0)) fullGroups += 1;
+    if (group.departureDate >= today && !['cancelled', 'completed'].includes(group.status)) upcomingDepartures += 1;
+  }
+
+  return { activeGroups, fullGroups, availableSeats, upcomingDepartures };
+}
 
 const listTours = asyncHandler(async (req, res) => {
   const tours = await Tour.find().populate('destination').sort({ order: 1, createdAt: -1 });
@@ -255,6 +280,7 @@ const listBookings = asyncHandler(async (req, res) => {
     .populate('tour', 'title slug prices durationDays destinationName')
     .populate('driver', 'name phone')
     .populate('vehicle', 'name plate seats')
+    .populate('group', 'groupCode name status departureDate maxCapacity')
     .sort({ createdAt: -1 });
   res.json(bookings);
 });
@@ -283,20 +309,55 @@ const updateBooking = asyncHandler(async (req, res) => {
     'campName',
     'startTime',
     'eventType',
+    'firstName',
+    'lastName',
+    'whatsapp',
+    'nationality',
+    'countryOfResidence',
+    'pickupLocation',
+    'specialRequests',
   ].forEach((field) => {
     if (req.body[field] !== undefined) updates[field] = req.body[field];
   });
+  const current = await Booking.findById(req.params.id);
+  if (!current) return res.status(404).json({ message: 'Booking not found' });
+  if (updates.firstName || updates.lastName) {
+    updates.customerName = `${updates.firstName || current.firstName || ''} ${updates.lastName || current.lastName || ''}`.trim() || current.customerName;
+  }
+  if (current.group && (updates.travelers !== undefined || updates.travelDate || updates.tour)) {
+    const group = await TravelGroup.findById(current.group);
+    if (group) {
+      if (updates.travelDate && startOfDay(updates.travelDate).getTime() !== startOfDay(group.departureDate).getTime()) {
+        return res.status(400).json({ message: 'Remove this booking from its group before changing the departure date' });
+      }
+      if (updates.tour && String(updates.tour) !== String(group.tour)) {
+        return res.status(400).json({ message: 'Remove this booking from its group before changing the tour' });
+      }
+      if (updates.travelers !== undefined) {
+        const travelers = Number(updates.travelers);
+        const occupied = await occupiedSeats(group._id, current._id);
+        if (occupied + travelers > group.maxCapacity) {
+          return res.status(400).json({
+            message: `This group only has ${Math.max(group.maxCapacity - occupied, 0)} seat(s) left`,
+          });
+        }
+      }
+    }
+  }
   const booking = await Booking.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true })
     .populate('tour', 'title slug durationDays destinationName')
     .populate('driver', 'name phone')
-    .populate('vehicle', 'name plate seats');
+    .populate('vehicle', 'name plate seats')
+    .populate('group', 'groupCode name status departureDate maxCapacity');
   if (!booking) return res.status(404).json({ message: 'Booking not found' });
+  if (booking.group) await refreshGroupCapacity(booking.group._id || booking.group);
   res.json(booking);
 });
 
 const deleteBooking = asyncHandler(async (req, res) => {
   const booking = await Booking.findByIdAndDelete(req.params.id);
   if (!booking) return res.status(404).json({ message: 'Booking not found' });
+  if (booking.group) await refreshGroupCapacity(booking.group);
   res.json({ message: 'Booking deleted' });
 });
 
