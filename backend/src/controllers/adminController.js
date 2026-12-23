@@ -36,14 +36,119 @@ const getStats = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .limit(8);
 
+  const cancelledBookings = await Booking.countDocuments({ status: 'cancelled' });
+  const travelersAgg = await Booking.aggregate([{ $group: { _id: null, total: { $sum: '$travelers' } } }]);
+
+  const monthlyAgg = await Booking.aggregate([
+    {
+      $group: {
+        _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
+        bookings: { $sum: 1 },
+        revenue: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, '$totalPrice', 0] } },
+        travelers: { $sum: '$travelers' },
+      },
+    },
+    { $sort: { '_id.year': 1, '_id.month': 1 } },
+  ]);
+
+  const monthlyMap = new Map(
+    monthlyAgg.map((row) => [`${row._id.year}-${String(row._id.month).padStart(2, '0')}`, row])
+  );
+  const monthly = [];
+  const now = new Date();
+  for (let i = 11; i >= 0; i -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const label = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const row = monthlyMap.get(label);
+    monthly.push({
+      label,
+      month: date.toLocaleString('en', { month: 'short' }),
+      bookings: row?.bookings || 0,
+      revenue: row?.revenue || 0,
+      travelers: row?.travelers || 0,
+    });
+  }
+
+  const topTours = await Booking.aggregate([
+    { $group: { _id: '$tourTitle', bookings: { $sum: 1 }, travelers: { $sum: '$travelers' } } },
+    { $sort: { bookings: -1 } },
+    { $limit: 5 },
+  ]);
+
+  const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [
+    toursThisMonth,
+    toursLastMonth,
+    bookingsThisMonth,
+    bookingsLastMonth,
+    pendingThisMonth,
+    pendingLastMonth,
+    confirmedThisMonth,
+    confirmedLastMonth,
+    revenueThisMonthAgg,
+    revenueLastMonthAgg,
+    dashboardTours,
+    settings,
+    homepage,
+  ] = await Promise.all([
+    Tour.countDocuments({ createdAt: { $gte: startThisMonth } }),
+    Tour.countDocuments({ createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
+    Booking.countDocuments({ createdAt: { $gte: startThisMonth } }),
+    Booking.countDocuments({ createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
+    Booking.countDocuments({ status: 'pending', createdAt: { $gte: startThisMonth } }),
+    Booking.countDocuments({ status: 'pending', createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
+    Booking.countDocuments({ status: 'confirmed', createdAt: { $gte: startThisMonth } }),
+    Booking.countDocuments({ status: 'confirmed', createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
+    Booking.aggregate([
+      { $match: { status: 'confirmed', createdAt: { $gte: startThisMonth } } },
+      { $group: { _id: '$currency', total: { $sum: '$totalPrice' } } },
+    ]),
+    Booking.aggregate([
+      { $match: { status: 'confirmed', createdAt: { $gte: startLastMonth, $lt: startThisMonth } } },
+      { $group: { _id: '$currency', total: { $sum: '$totalPrice' } } },
+    ]),
+    Tour.find().populate('destination').sort({ featured: -1, order: 1, createdAt: -1 }).limit(8),
+    getSettingsDoc(),
+    getHomepageDoc(),
+  ]);
+
+  const sumRevenue = (rows) => rows.reduce((total, row) => total + (row.total || 0), 0);
+  const revenueThisMonth = sumRevenue(revenueThisMonthAgg);
+  const revenueLastMonth = sumRevenue(revenueLastMonthAgg);
+  const revenueChange =
+    revenueLastMonth > 0 ? Math.round(((revenueThisMonth - revenueLastMonth) / revenueLastMonth) * 100) : revenueThisMonth > 0 ? 100 : 0;
+
   res.json({
     totalTours,
     totalBookings,
     pendingBookings,
     confirmedBookings,
+    cancelledBookings,
+    totalTravelers: travelersAgg[0]?.total || 0,
     revenue,
     unreadMessages,
     recentBookings,
+    monthly,
+    statusBreakdown: [
+      { name: 'Pending', value: pendingBookings },
+      { name: 'Confirmed', value: confirmedBookings },
+      { name: 'Cancelled', value: cancelledBookings },
+    ],
+    topTours: topTours.map((row) => ({ name: row._id || 'Unknown', bookings: row.bookings, travelers: row.travelers })),
+    deltas: {
+      tours: toursThisMonth - toursLastMonth,
+      bookings: bookingsThisMonth - bookingsLastMonth,
+      pending: pendingThisMonth - pendingLastMonth,
+      confirmed: confirmedThisMonth - confirmedLastMonth,
+      revenue: revenueChange,
+    },
+    dashboardTours,
+    websiteName: settings.websiteName,
+    defaultLanguage: settings.defaultLanguage || 'en',
+    defaultCurrency: settings.defaultCurrency || 'EUR',
+    logo: settings.logo,
+    heroImage: homepage.hero?.media?.[0] || settings.about?.image || null,
   });
 });
 
@@ -151,11 +256,10 @@ const updateBooking = asyncHandler(async (req, res) => {
   if (req.body.status && !allowed.includes(req.body.status)) {
     return res.status(400).json({ message: 'Invalid booking status' });
   }
-  const booking = await Booking.findByIdAndUpdate(
-    req.params.id,
-    { status: req.body.status },
-    { new: true }
-  ).populate('tour', 'title slug');
+  const updates = {};
+  if (req.body.status) updates.status = req.body.status;
+  if (req.body.customerPhoto) updates.customerPhoto = req.body.customerPhoto;
+  const booking = await Booking.findByIdAndUpdate(req.params.id, updates, { new: true }).populate('tour', 'title slug');
   if (!booking) return res.status(404).json({ message: 'Booking not found' });
   res.json(booking);
 });

@@ -5,6 +5,10 @@ const bookingSchema = new mongoose.Schema(
     customerName: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     phone: { type: String, required: true, trim: true },
+    customerPhoto: {
+      url: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+    },
     tour: { type: mongoose.Schema.Types.ObjectId, ref: 'Tour', required: true },
     tourTitle: { type: String, default: '' },
     travelDate: { type: Date, required: true },

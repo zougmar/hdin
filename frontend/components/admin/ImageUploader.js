@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import { api } from '@/lib/api';
 
 export default function ImageUploader({ label, value, onChange, accept = 'image/*', multiple = false }) {
@@ -33,14 +34,17 @@ export default function ImageUploader({ label, value, onChange, accept = 'image/
       {value?.url && !multiple && (
         <img src={value.url} alt="" className="h-32 w-full rounded-2xl object-cover" />
       )}
-      <input
-        type="file"
-        accept={accept}
-        multiple={multiple}
-        onChange={(e) => upload(e.target.files)}
-        className="block w-full text-sm"
-      />
-      {busy && <p className="text-xs text-ink-700">Uploading…</p>}
+      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-sand-300 bg-sand-50 px-4 py-4 text-sm transition hover:border-gold-500 hover:bg-white">
+        <ImagePlus size={16} />
+        {busy ? 'Uploading…' : 'Choose photo from computer or phone'}
+        <input
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          onChange={(e) => upload(e.target.files)}
+          className="hidden"
+        />
+      </label>
       {error && <p className="text-xs text-terracotta-600">{error}</p>}
     </div>
   );

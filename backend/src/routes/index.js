@@ -38,7 +38,11 @@ router.post('/bookings', formLimiter, publicController.bookingValidation, public
 router.post('/contact', formLimiter, publicController.contactValidation, publicController.createContact);
 
 router.post('/auth/login', authLimiter, auth.loginValidation, auth.login);
+router.post('/auth/forgot-password', authLimiter, auth.forgotPassword);
+router.post('/auth/reset-password', authLimiter, auth.resetPassword);
 router.get('/auth/me', protect, auth.me);
+router.put('/auth/profile', protect, auth.updateProfile);
+router.put('/auth/password', protect, auth.changePassword);
 
 router.use('/admin', protect);
 

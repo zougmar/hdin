@@ -62,9 +62,13 @@ async function seed() {
 
   await Admin.create({
     name: process.env.ADMIN_NAME || 'Idris ait ahmed',
-    email: process.env.ADMIN_EMAIL || 'idris@aureliadunes.com',
+    email: process.env.ADMIN_EMAIL || 'idris@goldendesertravels.com',
     password: process.env.ADMIN_PASSWORD || 'Admin123',
     role: 'superadmin',
+    phone: '+212 600 000 000',
+    jobTitle: 'Founder & Admin',
+    bio: 'Leading Golden Desert Travels and the guest experience across Morocco.',
+    photo: { url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80' },
   });
 
   const destinations = await Destination.insertMany([
@@ -702,6 +706,7 @@ async function seed() {
     customerName: 'Elena Rossi',
     email: 'elena@example.com',
     phone: '+39 333 000 000',
+    customerPhoto: { url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80' },
     tour: tours[0]._id,
     tourTitle: tours[0].title.en,
     travelDate: daysFromNow(17),
@@ -717,6 +722,7 @@ async function seed() {
     customerName: 'Noah Bennett',
     email: 'noah@example.com',
     phone: '+44 7700 000000',
+    customerPhoto: { url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80' },
     tour: tours[1]._id,
     tourTitle: tours[1].title.en,
     travelDate: daysFromNow(15),
@@ -729,7 +735,7 @@ async function seed() {
   });
 
   console.log('Seed complete');
-  console.log(`Admin login: ${process.env.ADMIN_EMAIL || 'admin@aureliadunes.com'}`);
+  console.log(`Admin login: ${process.env.ADMIN_EMAIL || 'idris@goldendesertravels.com'}`);
   await mongoose.disconnect();
 }
 

@@ -41,13 +41,21 @@ export default function AdminDestinationsPage() {
         <h1 className="font-display text-4xl">Destinations</h1>
         <div className="mt-6 space-y-3">
           {items.map((item) => (
-            <div key={item._id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow">
-              <div>
-                <p>{item.name?.en}</p>
-                <p className="text-xs text-ink-700">/{item.slug}</p>
+            <div key={item._id} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex items-center gap-3">
+                {item.coverImage?.url ? (
+                  <img src={item.coverImage.url} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                ) : (
+                  <div className="h-14 w-14 rounded-xl bg-sand-100" />
+                )}
+                <div>
+                  <p>{item.name?.en}</p>
+                  <p className="text-xs text-ink-700">/{item.slug}</p>
+                </div>
               </div>
               <div className="flex gap-3 text-sm">
                 <button
+                  className="admin-btn-ghost !px-3 !py-2"
                   onClick={() => {
                     setEditing(item._id);
                     setForm(item);
@@ -56,7 +64,7 @@ export default function AdminDestinationsPage() {
                   Edit
                 </button>
                 <button
-                  className="text-terracotta-600"
+                  className="admin-btn-danger !px-3 !py-2"
                   onClick={async () => {
                     await api(`/admin/destinations/${item._id}`, { method: 'DELETE' });
                     load();

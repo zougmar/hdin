@@ -19,6 +19,12 @@ function bufferToDataUri(file) {
 async function uploadBuffer(file, folder = 'aurelia-dunes') {
   const isVideo = ALLOWED_VIDEO.includes(file.mimetype);
 
+  if (!isCloudinaryConfigured() && process.env.VERCEL) {
+    const error = new Error('Cloudinary is required for image uploads in production');
+    error.status = 500;
+    throw error;
+  }
+
   if (isCloudinaryConfigured()) {
     configureCloudinary();
     const result = await cloudinary.uploader.upload(bufferToDataUri(file), {

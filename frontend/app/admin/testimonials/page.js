@@ -39,8 +39,17 @@ export default function AdminTestimonialsPage() {
         <h1 className="font-display text-4xl">Testimonials</h1>
         <div className="mt-6 space-y-3">
           {items.map((item) => (
-            <div key={item._id} className="rounded-2xl bg-white p-4 shadow">
-              <p className="font-medium">{item.customerName}</p>
+            <div key={item._id} className="rounded-2xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-md">
+              <div className="mb-3 flex items-center gap-3">
+                {item.photo?.url ? (
+                  <img src={item.photo.url} alt="" className="h-12 w-12 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900 text-xs text-gold-400">
+                    {item.customerName?.[0]}
+                  </div>
+                )}
+                <p className="font-medium">{item.customerName}</p>
+              </div>
               <p className="text-sm text-ink-700">{item.review?.en}</p>
               <div className="mt-2 flex gap-3 text-sm">
                 <button

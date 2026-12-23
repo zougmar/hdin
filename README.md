@@ -69,8 +69,8 @@ npm run dev:frontend
 
 Default seeded admin, unless you changed `.env`:
 
-- Email: `admin@aureliadunes.com`
-- Password: `Admin123!ChangeMe`
+- Email: `idris@goldendesertravels.com`
+- Password: `Admin123`
 
 ## Admin capabilities
 

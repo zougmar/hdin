@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "baseUrl": "./frontend",
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["frontend/**/*.js", "frontend/**/*.jsx"],
+  "exclude": ["frontend/node_modules", "frontend/.next", "backend"]
+}

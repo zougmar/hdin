@@ -36,3 +36,9 @@ coverage/
 .idea/
 .vscode/
 *.swp
+
+# Vercel
+.vercel
+frontend/.vercel
+backend/.vercel
+

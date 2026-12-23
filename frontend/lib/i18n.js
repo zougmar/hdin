@@ -48,6 +48,7 @@ export const UI = {
     readMore: 'Read more',
     relatedTours: 'Journeys in this destination',
     whatsapp: 'WhatsApp',
+    chatWithUs: 'Chat with us',
     admin: 'Admin',
   },
   fr: {
@@ -92,6 +93,7 @@ export const UI = {
     readMore: 'Lire la suite',
     relatedTours: 'Voyages dans cette destination',
     whatsapp: 'WhatsApp',
+    chatWithUs: 'Discuter',
     admin: 'Admin',
   },
   de: {
@@ -136,6 +138,7 @@ export const UI = {
     readMore: 'Mehr lesen',
     relatedTours: 'Reisen zu diesem Ziel',
     whatsapp: 'WhatsApp',
+    chatWithUs: 'Jetzt chatten',
     admin: 'Admin',
   },
   ar: {
@@ -180,6 +183,7 @@ export const UI = {
     readMore: 'اقرأ المزيد',
     relatedTours: 'رحلات هذه الوجهة',
     whatsapp: 'واتساب',
+    chatWithUs: 'تحدث معنا',
     admin: 'الإدارة',
   },
 };
