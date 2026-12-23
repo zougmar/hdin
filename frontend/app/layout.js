@@ -1,6 +1,7 @@
 import { Cormorant_Garamond, Outfit, Noto_Naskh_Arabic } from 'next/font/google';
 import './globals.css';
 import { SiteProvider } from '@/context/SiteContext';
+import { AlertProvider } from '@/context/AlertContext';
 import PublicShell from '@/components/PublicShell';
 
 const display = Cormorant_Garamond({
@@ -36,7 +37,9 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body className={`${display.variable} ${sans.variable} ${arabic.variable}`}>
         <SiteProvider>
-          <PublicShell>{children}</PublicShell>
+          <AlertProvider>
+            <PublicShell>{children}</PublicShell>
+          </AlertProvider>
         </SiteProvider>
       </body>
     </html>

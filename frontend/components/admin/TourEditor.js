@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from './LocalizedField';
 import ImageUploader from './ImageUploader';
 
@@ -31,6 +32,7 @@ const emptyTour = {
 
 export default function TourEditor({ id }) {
   const router = useRouter();
+  const { notify } = useAlert();
   const [tour, setTour] = useState(emptyTour);
   const [destinations, setDestinations] = useState([]);
   const [status, setStatus] = useState('');
@@ -56,9 +58,11 @@ export default function TourEditor({ id }) {
       const payload = { ...tour, destination: tour.destination || undefined };
       if (id) await api(`/admin/tours/${id}`, { method: 'PUT', body: payload });
       else await api('/admin/tours', { method: 'POST', body: payload });
+      notify({ type: 'success', title: 'Tour saved', message: 'The tour is updated on the website.' });
       router.push('/admin/tours');
     } catch (error) {
       setStatus(error.message);
+      notify({ type: 'error', title: 'Could not save tour', message: error.message });
     }
   };
 

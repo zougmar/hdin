@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 
@@ -15,6 +16,7 @@ const empty = {
 };
 
 export default function AdminTestimonialsPage() {
+  const { confirm, notify } = useAlert();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
@@ -26,11 +28,16 @@ export default function AdminTestimonialsPage() {
 
   const save = async (e) => {
     e.preventDefault();
-    if (editing) await api(`/admin/testimonials/${editing}`, { method: 'PUT', body: form });
-    else await api('/admin/testimonials', { method: 'POST', body: form });
-    setForm(empty);
-    setEditing(null);
-    load();
+    try {
+      if (editing) await api(`/admin/testimonials/${editing}`, { method: 'PUT', body: form });
+      else await api('/admin/testimonials', { method: 'POST', body: form });
+      setForm(empty);
+      setEditing(null);
+      load();
+      notify({ type: 'success', title: 'Review saved', message: 'The testimonial is updated on the website.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not save review', message: error.message });
+    }
   };
 
   return (
@@ -63,8 +70,21 @@ export default function AdminTestimonialsPage() {
                 <button
                   className="text-terracotta-600"
                   onClick={async () => {
-                    await api(`/admin/testimonials/${item._id}`, { method: 'DELETE' });
-                    load();
+                    const ok = await confirm({
+                      title: 'Delete review',
+                      message: 'Delete this testimonial?',
+                      confirmLabel: 'Delete',
+                      cancelLabel: 'Cancel',
+                      tone: 'warning',
+                    });
+                    if (!ok) return;
+                    try {
+                      await api(`/admin/testimonials/${item._id}`, { method: 'DELETE' });
+                      load();
+                      notify({ type: 'success', title: 'Review deleted', message: 'The testimonial was removed.' });
+                    } catch (error) {
+                      notify({ type: 'error', title: 'Could not delete review', message: error.message });
+                    }
                   }}
                 >
                   Delete

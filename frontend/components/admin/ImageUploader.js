@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 
 export default function ImageUploader({ label, value, onChange, accept = 'image/*', multiple = false }) {
+  const { notify } = useAlert();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -23,6 +25,7 @@ export default function ImageUploader({ label, value, onChange, accept = 'image/
       }
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Upload failed', message: err.message });
     } finally {
       setBusy(false);
     }

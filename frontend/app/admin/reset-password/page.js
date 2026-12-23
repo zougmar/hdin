@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
+  const { notify } = useAlert();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState('');
@@ -20,6 +22,7 @@ function ResetPasswordForm() {
     e.preventDefault();
     if (password !== confirm) {
       setError('Passwords do not match');
+      notify({ type: 'error', title: 'Password not updated', message: 'Passwords do not match.' });
       return;
     }
     setBusy(true);
@@ -27,9 +30,11 @@ function ResetPasswordForm() {
     try {
       const data = await api('/auth/reset-password', { method: 'POST', body: { token, password } });
       setMessage(data.message);
+      notify({ type: 'success', title: 'Password updated', message: data.message });
       setTimeout(() => router.push('/admin/login'), 1200);
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Could not reset password', message: err.message });
     } finally {
       setBusy(false);
     }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 
@@ -17,6 +18,7 @@ const empty = {
 };
 
 export default function AdminDestinationsPage() {
+  const { confirm, notify } = useAlert();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
@@ -28,11 +30,16 @@ export default function AdminDestinationsPage() {
 
   const save = async (e) => {
     e.preventDefault();
-    if (editing) await api(`/admin/destinations/${editing}`, { method: 'PUT', body: form });
-    else await api('/admin/destinations', { method: 'POST', body: form });
-    setForm(empty);
-    setEditing(null);
-    load();
+    try {
+      if (editing) await api(`/admin/destinations/${editing}`, { method: 'PUT', body: form });
+      else await api('/admin/destinations', { method: 'POST', body: form });
+      setForm(empty);
+      setEditing(null);
+      load();
+      notify({ type: 'success', title: 'Destination saved', message: 'The public website will show the updated destination.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not save destination', message: error.message });
+    }
   };
 
   return (
@@ -66,8 +73,21 @@ export default function AdminDestinationsPage() {
                 <button
                   className="admin-btn-danger !px-3 !py-2"
                   onClick={async () => {
-                    await api(`/admin/destinations/${item._id}`, { method: 'DELETE' });
-                    load();
+                    const ok = await confirm({
+                      title: 'Delete destination',
+                      message: 'Delete this destination?',
+                      confirmLabel: 'Delete',
+                      cancelLabel: 'Cancel',
+                      tone: 'warning',
+                    });
+                    if (!ok) return;
+                    try {
+                      await api(`/admin/destinations/${item._id}`, { method: 'DELETE' });
+                      load();
+                      notify({ type: 'success', title: 'Destination deleted', message: 'The destination was removed.' });
+                    } catch (error) {
+                      notify({ type: 'error', title: 'Could not delete destination', message: error.message });
+                    }
                   }}
                 >
                   Delete

@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Globe, Save } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import { LOCALES } from '@/lib/i18n';
 
 export default function AdminLanguagesPage() {
+  const { notify } = useAlert();
   const [settings, setSettings] = useState(null);
   const [status, setStatus] = useState('');
 
@@ -16,10 +18,15 @@ export default function AdminLanguagesPage() {
   if (!settings) return <p>Loading languages…</p>;
 
   const save = async (code) => {
-    const saved = await api('/admin/settings', { method: 'PUT', body: { ...settings, defaultLanguage: code } });
-    setSettings(saved);
-    setStatus(`Default language is now ${code.toUpperCase()}. Public website updated.`);
-    window.dispatchEvent(new Event('admin-updated'));
+    try {
+      const saved = await api('/admin/settings', { method: 'PUT', body: { ...settings, defaultLanguage: code } });
+      setSettings(saved);
+      setStatus(`Default language is now ${code.toUpperCase()}. Public website updated.`);
+      window.dispatchEvent(new Event('admin-updated'));
+      notify({ type: 'success', title: 'Language updated', message: `Default language is now ${code.toUpperCase()}.` });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not update language', message: error.message });
+    }
   };
 
   return (

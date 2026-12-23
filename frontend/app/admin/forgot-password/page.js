@@ -4,8 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 
 export default function ForgotPasswordPage() {
+  const { notify } = useAlert();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [resetPath, setResetPath] = useState('');
@@ -22,8 +24,10 @@ export default function ForgotPasswordPage() {
       const data = await api('/auth/forgot-password', { method: 'POST', body: { email } });
       setMessage(data.message);
       if (data.resetPath) setResetPath(data.resetPath);
+      notify({ type: 'success', title: 'Reset link created', message: data.message });
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Could not send reset link', message: err.message });
     } finally {
       setBusy(false);
     }

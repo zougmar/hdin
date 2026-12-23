@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useSite } from '@/context/SiteContext';
+import { useAlert } from '@/context/AlertContext';
 import PageHero from '@/components/PageHero';
 
 export default function ContactPage() {
   const { settings, tx, label, locale } = useSite();
+  const { notify } = useAlert();
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
   const [status, setStatus] = useState('');
 
@@ -16,8 +18,10 @@ export default function ContactPage() {
       await api('/contact', { method: 'POST', body: { ...form, language: locale } });
       setStatus(label('contactSuccess'));
       setForm({ name: '', email: '', phone: '', subject: '', message: '' });
+      notify({ type: 'success', title: label('alertSuccess'), message: label('contactSuccess') });
     } catch (error) {
       setStatus(error.message);
+      notify({ type: 'error', title: label('alertError'), message: error.message });
     }
   };
 

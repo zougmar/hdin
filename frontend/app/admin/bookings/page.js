@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 import ImageUploader from '@/components/admin/ImageUploader';
 
@@ -55,6 +56,7 @@ function RequestsWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedId = searchParams.get('id');
+  const { confirm, notify } = useAlert();
   const [bookings, setBookings] = useState([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -95,6 +97,13 @@ function RequestsWorkspace() {
       await api(`/admin/bookings/${id}`, { method: 'PATCH', body: { status } });
       await load();
       window.dispatchEvent(new Event('admin-updated'));
+      notify({
+        type: 'success',
+        title: 'Request updated',
+        message: `This reservation is now ${status}.`,
+      });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not update request', message: error.message });
     } finally {
       setBusy(false);
     }
@@ -109,11 +118,23 @@ function RequestsWorkspace() {
   };
 
   const removeBooking = async (id) => {
-    if (!confirm('Delete this reservation request?')) return;
-    await api(`/admin/bookings/${id}`, { method: 'DELETE' });
-    closeDetails();
-    await load();
-    window.dispatchEvent(new Event('admin-updated'));
+    const ok = await confirm({
+      title: 'Delete request',
+      message: 'Delete this reservation request?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    try {
+      await api(`/admin/bookings/${id}`, { method: 'DELETE' });
+      closeDetails();
+      await load();
+      window.dispatchEvent(new Event('admin-updated'));
+      notify({ type: 'success', title: 'Request deleted', message: 'The reservation request was removed.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not delete request', message: error.message });
+    }
   };
 
   return (

@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 
 const PAGES = ['home', 'tours', 'destinations', 'about', 'gallery', 'contact', 'booking'];
 
 export default function AdminSeoPage() {
+  const { notify } = useAlert();
   const [settings, setSettings] = useState(null);
   const [status, setStatus] = useState('');
 
@@ -19,9 +21,14 @@ export default function AdminSeoPage() {
 
   const save = async (e) => {
     e.preventDefault();
-    const saved = await api('/admin/settings', { method: 'PUT', body: settings });
-    setSettings(saved);
-    setStatus('SEO settings saved.');
+    try {
+      const saved = await api('/admin/settings', { method: 'PUT', body: settings });
+      setSettings(saved);
+      setStatus('SEO settings saved.');
+      notify({ type: 'success', title: 'SEO saved', message: 'Search titles and descriptions are updated.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not save SEO', message: error.message });
+    }
   };
 
   return (

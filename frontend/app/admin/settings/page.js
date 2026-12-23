@@ -19,6 +19,7 @@ import {
   Tent,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 import AdminHomepagePage from '../homepage/page';
@@ -47,6 +48,7 @@ function SettingsWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const part = searchParams.get('part') || 'brand';
+  const { notify } = useAlert();
   const [settings, setSettings] = useState(null);
   const [status, setStatus] = useState('');
 
@@ -58,10 +60,15 @@ function SettingsWorkspace() {
 
   const save = async (e) => {
     e.preventDefault();
-    const saved = await api('/admin/settings', { method: 'PUT', body: settings });
-    setSettings(saved);
-    setStatus('Saved. The public website is updated.');
-    window.dispatchEvent(new Event('admin-updated'));
+    try {
+      const saved = await api('/admin/settings', { method: 'PUT', body: settings });
+      setSettings(saved);
+      setStatus('Saved. The public website is updated.');
+      window.dispatchEvent(new Event('admin-updated'));
+      notify({ type: 'success', title: 'Settings saved', message: 'The public website is updated.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not save settings', message: error.message });
+    }
   };
 
   const selectPart = (id) => {

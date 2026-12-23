@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarDays, CheckCircle2, Mail, MapPinned, Phone, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSite } from '@/context/SiteContext';
+import { useAlert } from '@/context/AlertContext';
 import { formatPrice } from '@/lib/i18n';
 import PageHero from '@/components/PageHero';
 import BrandLogo from '@/components/BrandLogo';
@@ -14,6 +15,7 @@ import BrandLogo from '@/components/BrandLogo';
 function BookingForm() {
   const searchParams = useSearchParams();
   const { tx, locale, currency, label, settings } = useSite();
+  const { notify } = useAlert();
   const [tours, setTours] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,6 +61,7 @@ function BookingForm() {
       });
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: label('alertError'), message: err.message });
     } finally {
       setBusy(false);
     }

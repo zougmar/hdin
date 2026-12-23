@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 
 export default function AdminHomepagePage() {
+  const { notify } = useAlert();
   const [home, setHome] = useState(null);
   const [tours, setTours] = useState([]);
   const [status, setStatus] = useState('');
@@ -19,9 +21,14 @@ export default function AdminHomepagePage() {
 
   const save = async (e) => {
     e.preventDefault();
-    const saved = await api('/admin/homepage', { method: 'PUT', body: home });
-    setHome(saved);
-    setStatus('Homepage saved. Public site will show the new content immediately.');
+    try {
+      const saved = await api('/admin/homepage', { method: 'PUT', body: home });
+      setHome(saved);
+      setStatus('Homepage saved. Public site will show the new content immediately.');
+      notify({ type: 'success', title: 'Homepage saved', message: 'The public site will show the new content immediately.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not save homepage', message: error.message });
+    }
   };
 
   const updateBanner = (index, patch) => {

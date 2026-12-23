@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import ImageUploader from '@/components/admin/ImageUploader';
 
 export default function AdminMediaPage() {
+  const { confirm, notify } = useAlert();
   const [items, setItems] = useState([]);
 
   const load = () => api('/admin/media').then(setItems);
@@ -43,8 +45,21 @@ export default function AdminMediaPage() {
               <button
                 className="text-terracotta-600"
                 onClick={async () => {
-                  await api(`/admin/media/${item._id}`, { method: 'DELETE' });
-                  load();
+                  const ok = await confirm({
+                    title: 'Delete file',
+                    message: 'Delete this image or video?',
+                    confirmLabel: 'Delete',
+                    cancelLabel: 'Cancel',
+                    tone: 'warning',
+                  });
+                  if (!ok) return;
+                  try {
+                    await api(`/admin/media/${item._id}`, { method: 'DELETE' });
+                    load();
+                    notify({ type: 'success', title: 'File deleted', message: 'The media file was removed.' });
+                  } catch (error) {
+                    notify({ type: 'error', title: 'Could not delete file', message: error.message });
+                  }
                 }}
               >
                 Delete

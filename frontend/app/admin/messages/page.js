@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Mail, Phone, Search, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 
 const FILTERS = [
@@ -25,6 +26,7 @@ function formatDate(value) {
 }
 
 export default function AdminMessagesPage() {
+  const { confirm, notify } = useAlert();
   const [items, setItems] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState('');
@@ -66,11 +68,23 @@ export default function AdminMessagesPage() {
   };
 
   const removeMessage = async (id) => {
-    if (!confirm('Delete this message?')) return;
-    await api(`/admin/messages/${id}`, { method: 'DELETE' });
-    setSelectedId(null);
-    await load();
-    window.dispatchEvent(new Event('admin-updated'));
+    const ok = await confirm({
+      title: 'Delete message',
+      message: 'Delete this message?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    try {
+      await api(`/admin/messages/${id}`, { method: 'DELETE' });
+      setSelectedId(null);
+      await load();
+      window.dispatchEvent(new Event('admin-updated'));
+      notify({ type: 'success', title: 'Message deleted', message: 'The conversation was removed from the inbox.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not delete', message: error.message });
+    }
   };
 
   return (

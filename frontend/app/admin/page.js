@@ -30,6 +30,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 
 function formatDelta(value, suffix = '') {
@@ -45,6 +46,7 @@ function coverOf(tour) {
 const DOUGHNUT_COLORS = ['#C4A35A', '#1F7A4D', '#B85C38'];
 
 export default function AdminDashboardPage() {
+  const { confirm, notify } = useAlert();
   const [stats, setStats] = useState(null);
   const [admin, setAdmin] = useState(null);
   const [online, setOnline] = useState(true);
@@ -81,10 +83,22 @@ export default function AdminDashboardPage() {
   const hero = stats.heroImage?.url;
 
   const removeTour = async (id) => {
-    if (!confirm('Delete this tour?')) return;
-    await api(`/admin/tours/${id}`, { method: 'DELETE' });
-    load();
-    window.dispatchEvent(new Event('admin-updated'));
+    const ok = await confirm({
+      title: 'Delete tour',
+      message: 'Delete this tour?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    try {
+      await api(`/admin/tours/${id}`, { method: 'DELETE' });
+      load();
+      window.dispatchEvent(new Event('admin-updated'));
+      notify({ type: 'success', title: 'Tour deleted', message: 'The tour was removed from the catalog.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not delete tour', message: error.message });
+    }
   };
 
   const cards = [

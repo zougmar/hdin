@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { notify } = useAlert();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +27,7 @@ export default function AdminLoginPage() {
       router.push('/admin');
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Sign in failed', message: err.message });
     } finally {
       setBusy(false);
     }

@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { Camera, KeyRound, Mail, Phone, Save, UserRound } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import ImageUploader from '@/components/admin/ImageUploader';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 
 export default function AdminProfilePage() {
+  const { notify } = useAlert();
   const [admin, setAdmin] = useState(null);
   const [form, setForm] = useState(null);
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -41,8 +43,10 @@ export default function AdminProfilePage() {
       localStorage.setItem('aurelia_admin', JSON.stringify(data.admin));
       window.dispatchEvent(new Event('admin-updated'));
       setStatus('Profile saved.');
+      notify({ type: 'success', title: 'Profile saved', message: 'Your admin profile was updated.' });
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Could not save profile', message: err.message });
     }
   };
 
@@ -52,6 +56,7 @@ export default function AdminProfilePage() {
     setStatus('');
     if (passwords.newPassword !== passwords.confirm) {
       setError('New passwords do not match');
+      notify({ type: 'error', title: 'Password not updated', message: 'New passwords do not match.' });
       return;
     }
     try {
@@ -61,8 +66,10 @@ export default function AdminProfilePage() {
       });
       setPasswords({ currentPassword: '', newPassword: '', confirm: '' });
       setStatus(data.message);
+      notify({ type: 'success', title: 'Password updated', message: data.message });
     } catch (err) {
       setError(err.message);
+      notify({ type: 'error', title: 'Could not update password', message: err.message });
     }
   };
 

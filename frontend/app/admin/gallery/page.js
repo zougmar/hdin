@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 import LocalizedField from '@/components/admin/LocalizedField';
 import ImageUploader from '@/components/admin/ImageUploader';
 
 export default function AdminGalleryPage() {
+  const { confirm, notify } = useAlert();
   const [items, setItems] = useState([]);
   const [title, setTitle] = useState({ en: '', fr: '', de: '', ar: '' });
 
@@ -43,6 +45,7 @@ export default function AdminGalleryPage() {
                 });
               }
               load();
+              notify({ type: 'success', title: 'Gallery updated', message: 'The new photos are now in the gallery.' });
             }}
           />
         </div>
@@ -58,8 +61,21 @@ export default function AdminGalleryPage() {
               <button
                 className="text-terracotta-600"
                 onClick={async () => {
-                  await api(`/admin/gallery/${item._id}`, { method: 'DELETE' });
-                  load();
+                  const ok = await confirm({
+                    title: 'Delete photo',
+                    message: 'Delete this gallery photo?',
+                    confirmLabel: 'Delete',
+                    cancelLabel: 'Cancel',
+                    tone: 'warning',
+                  });
+                  if (!ok) return;
+                  try {
+                    await api(`/admin/gallery/${item._id}`, { method: 'DELETE' });
+                    load();
+                    notify({ type: 'success', title: 'Photo deleted', message: 'The gallery photo was removed.' });
+                  } catch (error) {
+                    notify({ type: 'error', title: 'Could not delete photo', message: error.message });
+                  }
                 }}
               >
                 Delete

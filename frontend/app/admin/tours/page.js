@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAlert } from '@/context/AlertContext';
 
 function coverOf(tour) {
   return tour?.images?.find((image) => image.isCover)?.url || tour?.images?.[0]?.url || '';
 }
 
 export default function AdminToursPage() {
+  const { confirm, notify } = useAlert();
   const [tours, setTours] = useState([]);
 
   const load = () => api('/admin/tours').then(setTours);
@@ -18,9 +20,21 @@ export default function AdminToursPage() {
   }, []);
 
   const remove = async (id) => {
-    if (!confirm('Delete this tour?')) return;
-    await api(`/admin/tours/${id}`, { method: 'DELETE' });
-    load();
+    const ok = await confirm({
+      title: 'Delete tour',
+      message: 'Delete this tour?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    try {
+      await api(`/admin/tours/${id}`, { method: 'DELETE' });
+      load();
+      notify({ type: 'success', title: 'Tour deleted', message: 'The tour was removed from the catalog.' });
+    } catch (error) {
+      notify({ type: 'error', title: 'Could not delete tour', message: error.message });
+    }
   };
 
   return (
