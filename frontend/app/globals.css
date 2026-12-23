@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cream text-ink-900 font-sans antialiased;
+}
+
+::selection {
+  background: #c4a35a;
+  color: #140e0a;
+}
+
+.container-luxe {
+  @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+}
+
+.btn-gold {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold-500 px-6 py-3 text-sm font-medium tracking-wide text-ink-950 transition hover:bg-gold-400;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-6 py-3 text-sm font-medium tracking-wide text-white transition hover:bg-white/10;
+}
+
+.btn-dark {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-6 py-3 text-sm font-medium tracking-wide text-cream transition hover:bg-ink-800;
+}
+
+.input-luxe {
+  @apply w-full rounded-2xl border border-sand-200 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-gold-500;
+}
+
+.card-luxe {
+  @apply overflow-hidden rounded-[28px] bg-white shadow-luxe;
+}
+
+.section-title {
+  @apply font-display text-4xl leading-tight text-ink-900 md:text-5xl;
+}
+
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] body {
+  font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}
+
+[dir='rtl'] .font-display {
+  font-family: var(--font-arabic), var(--font-display), serif;
+}
+
+nextjs-portal {
+  display: none !important;
+}

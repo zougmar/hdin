@@ -1,0 +1,15 @@
+{
+  "name": "aurelia-dunes",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Luxury Moroccan desert travel platform with CMS admin dashboard",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "npm run dev --prefix backend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "seed": "npm run seed --prefix backend",
+    "start:backend": "npm start --prefix backend",
+    "start:frontend": "npm start --prefix frontend"
+  }
+}
