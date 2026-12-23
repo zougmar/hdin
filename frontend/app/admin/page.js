@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
                       </span>
                     </td>
                     <td>
-                      <Link href="/admin/requests" className="rounded-lg bg-ink-950 px-3 py-1.5 text-xs text-white transition hover:bg-gold-500 hover:text-ink-950">
+                      <Link href={`/admin/requests?id=${booking._id}`} className="rounded-lg bg-ink-950 px-3 py-1.5 text-xs text-white transition hover:bg-gold-500 hover:text-ink-950">
                         View
                       </Link>
                     </td>
