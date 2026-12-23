@@ -510,10 +510,10 @@ async function seed() {
         'تصمم رحلات الصحراء الذهبية رحلات صحراوية مغربية خاصة بفخامة هادئة ومرشدين موثوقين ومخيمات سينمائية.'
       ),
       copyright: L(
-        '© Golden Desert Travels. All rights reserved.',
-        '© Golden Desert Travels. Tous droits réservés.',
-        '© Golden Desert Travels. Alle Rechte vorbehalten.',
-        '© رحلات الصحراء الذهبية. جميع الحقوق محفوظة.'
+        '© Golden Desert Travels. All rights reserved.\nCreated by OMAR ZOUGLAH',
+        '© Golden Desert Travels. Tous droits réservés.\nCréé par OMAR ZOUGLAH',
+        '© Golden Desert Travels. Alle Rechte vorbehalten.\nErstellt von OMAR ZOUGLAH',
+        '© رحلات الصحراء الذهبية. جميع الحقوق محفوظة.\nتم الإنشاء بواسطة OMAR ZOUGLAH'
       ),
     },
     about: {

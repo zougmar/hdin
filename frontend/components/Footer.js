@@ -35,8 +35,11 @@ export default function Footer() {
           </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-5 text-center text-xs text-sand-300">
-        {tx(settings?.footer?.copyright)}
+      <div className="border-t border-white/10 py-5 text-center text-xs leading-6 text-sand-300">
+        <p className="whitespace-pre-line">{tx(settings?.footer?.copyright)}</p>
+        {!String(tx(settings?.footer?.copyright) || '').includes('OMAR ZOUGLAH') && (
+          <p className="mt-1">{label('createdBy')} OMAR ZOUGLAH</p>
+        )}
       </div>
     </footer>
   );

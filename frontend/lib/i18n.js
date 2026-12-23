@@ -63,6 +63,7 @@ export const UI = {
     relatedTours: 'Journeys in this destination',
     whatsapp: 'WhatsApp',
     chatWithUs: 'Chat with us',
+    createdBy: 'Created by',
     admin: 'Admin',
   },
   fr: {
@@ -122,6 +123,7 @@ export const UI = {
     relatedTours: 'Voyages dans cette destination',
     whatsapp: 'WhatsApp',
     chatWithUs: 'Discuter',
+    createdBy: 'Créé par',
     admin: 'Admin',
   },
   de: {
@@ -181,6 +183,7 @@ export const UI = {
     relatedTours: 'Reisen zu diesem Ziel',
     whatsapp: 'WhatsApp',
     chatWithUs: 'Jetzt chatten',
+    createdBy: 'Erstellt von',
     admin: 'Admin',
   },
   ar: {
@@ -240,6 +243,7 @@ export const UI = {
     relatedTours: 'رحلات هذه الوجهة',
     whatsapp: 'واتساب',
     chatWithUs: 'تحدث معنا',
+    createdBy: 'تم الإنشاء بواسطة',
     admin: 'الإدارة',
   },
 };
