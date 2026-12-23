@@ -23,6 +23,7 @@ import {
 import { api } from '@/lib/api';
 import GuestAvatar from '@/components/admin/GuestAvatar';
 import BrandLogo from '@/components/BrandLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const NAV_GROUPS = [
   {
@@ -185,9 +186,12 @@ export default function AdminLayout({ children }) {
         <div className="flex items-center gap-3">
           <BrandLogo src={settings?.logo?.url} name={brand} size={36} compact />
         </div>
-        <button onClick={toggleSidebar} aria-label="Toggle admin menu" className="rounded-full p-2 hover:bg-white/10">
-          <Menu />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle className="!border-white/15 !bg-white/10 !text-gold-400" />
+          <button onClick={toggleSidebar} aria-label="Toggle admin menu" className="rounded-full p-2 hover:bg-white/10">
+            <Menu />
+          </button>
+        </div>
       </div>
 
       <aside
@@ -248,7 +252,7 @@ export default function AdminLayout({ children }) {
           <button className="hidden rounded-xl p-2 hover:bg-sand-50 lg:inline-flex" onClick={toggleSidebar} aria-label="Toggle sidebar">
             <Menu size={18} />
           </button>
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative min-w-0 flex-1 basis-[180px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-700" size={16} />
             <input
               className="w-full rounded-full border border-sand-200 bg-sand-50 py-2.5 pl-10 pr-4 text-sm outline-none transition hover:border-gold-400 focus:border-gold-500"
@@ -276,6 +280,9 @@ export default function AdminLayout({ children }) {
             )}
           </div>
           <div className="ml-auto flex items-center gap-3">
+            <span className="hidden lg:inline-flex">
+              <ThemeToggle />
+            </span>
             <span className="hidden items-center gap-2 text-sm text-emerald-700 sm:inline-flex">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
               Online

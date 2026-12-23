@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   AlertTriangle,
+  Briefcase,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
@@ -15,7 +16,6 @@ import {
   Pencil,
   Plane,
   Plus,
-  Search,
   Users,
   X,
 } from 'lucide-react';
@@ -25,6 +25,7 @@ import GuestAvatar from '@/components/admin/GuestAvatar';
 import {
   WEEKDAYS,
   addDays,
+  eventDot,
   eventOccursOn,
   eventTone,
   formatDay,
@@ -70,7 +71,6 @@ function eventLabel(item) {
 export default function AdminCalendarPage() {
   const { confirm, notify } = useAlert();
   const [data, setData] = useState(null);
-  const [admin, setAdmin] = useState(null);
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [view, setView] = useState('month');
   const [query, setQuery] = useState('');
@@ -85,12 +85,13 @@ export default function AdminCalendarPage() {
   const [driverName, setDriverName] = useState('');
   const [vehicleName, setVehicleName] = useState('');
   const [dragItem, setDragItem] = useState(null);
+  const [currency, setCurrency] = useState('EUR');
   const [isDesktop, setIsDesktop] = useState(true);
+  const [firstName, setFirstName] = useState('Admin');
 
   const load = async () => {
-    const [calendar, me] = await Promise.all([api('/admin/calendar'), api('/auth/me')]);
+    const calendar = await api('/admin/calendar');
     setData(calendar);
-    setAdmin(me.admin);
     setSelected((current) => {
       if (!current) {
         if (typeof window !== 'undefined' && window.innerWidth < 1280) return null;
@@ -101,6 +102,14 @@ export default function AdminCalendarPage() {
   };
 
   useEffect(() => {
+    const stored = localStorage.getItem('gdt_admin_currency');
+    if (['EUR', 'USD', 'MAD'].includes(stored)) setCurrency(stored);
+    try {
+      const admin = JSON.parse(localStorage.getItem('aurelia_admin') || '{}');
+      if (admin?.name) setFirstName(admin.name.split(' ')[0]);
+    } catch {
+      setFirstName('Admin');
+    }
     load().catch((error) => notify({ type: 'error', title: 'Calendar unavailable', message: error.message }));
     const timer = window.setInterval(() => load().catch(() => {}), 30000);
     const onResize = () => {
@@ -317,16 +326,28 @@ export default function AdminCalendarPage() {
 
   if (!data) return <p>Loading calendar…</p>;
 
-  const firstName = admin?.name?.split(' ')[0] || 'Admin';
   const stats = data.stats || {};
-  const hero = data.heroImage?.url || (data.tours?.[0] ? tourCover(data.tours[0]) : '');
-  const spark = data.monthly || [];
-  const cards = [
-    { label: 'Monthly bookings', value: stats.monthlyBookings, icon: CalendarDays, className: 'bg-[#1b1612] text-white', iconClass: 'bg-white/10 text-gold-400', spark: '#C4A35A' },
-    { label: 'Confirmed', value: stats.confirmed, icon: CheckCircle2, className: 'bg-emerald-500 text-white', iconClass: 'bg-white/20 text-white', spark: '#D1FAE5' },
-    { label: 'Pending', value: stats.pendingReservations, icon: Clock3, className: 'bg-amber-400 text-ink-950', iconClass: 'bg-white/40 text-ink-950', spark: '#92400E' },
-    { label: 'Departures', value: stats.upcomingDepartures, icon: Plane, className: 'bg-sky-500 text-white', iconClass: 'bg-white/20 text-white', spark: '#E0F2FE' },
-    { label: 'Total revenue', value: formatMoney(stats.revenue, stats.currency), icon: Coins, className: 'bg-violet-600 text-white', iconClass: 'bg-white/20 text-white', spark: '#EDE9FE' },
+  const spark = (data.monthly || []).map((row) => ({
+    ...row,
+    revenue: row.revenueByCurrency?.[currency] ?? row.revenue ?? 0,
+  }));
+  const revenueValue = stats.revenueByCurrency?.[currency] ?? stats.revenue ?? 0;
+  const outstandingValue = stats.outstandingByCurrency?.[currency] ?? stats.outstanding ?? 0;
+  const hero = data.heroImage?.url;
+  const sparkValues = (data.monthly || []).map((row) => row.bookings || 0);
+  const kpiCards = [
+    { label: 'Total Bookings', value: stats.totalBookings || 0, icon: Briefcase, tone: 'bg-[#171310] text-white', spark: '#C4A35A' },
+    { label: 'Confirmed', value: stats.confirmed || 0, icon: CheckCircle2, tone: 'bg-emerald-500 text-white', spark: '#ECFDF5' },
+    { label: 'Pending', value: stats.pendingReservations || 0, icon: Clock3, tone: 'bg-amber-400 text-[#140E0A]', spark: '#78350F' },
+    { label: 'Departures', value: stats.upcomingDepartures || 0, icon: Plane, tone: 'bg-sky-500 text-white', spark: '#E0F2FE' },
+    {
+      label: 'Total Revenue',
+      value: formatMoney(revenueValue, currency),
+      icon: Coins,
+      tone: 'bg-violet-600 text-white',
+      spark: '#EDE9FE',
+      currencySwitch: true,
+    },
   ];
   const heading =
     view === 'day'
@@ -344,45 +365,59 @@ export default function AdminCalendarPage() {
         event.stopPropagation();
         setSelected(item);
       }}
-      className={`mb-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventTone(item)} ${
+      className={`mb-1 flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventTone(item)} ${
         item.conflicts?.length ? 'ring-1 ring-terracotta-500' : ''
       }`}
       title={item.conflicts?.[0]?.message || eventLabel(item)}
     >
-      {eventLabel(item)}
+      <i className={`h-1.5 w-1.5 shrink-0 rounded-full ${eventDot(item)}`} />
+      <span className="truncate">{eventLabel(item)}</span>
     </button>
   );
 
   return (
     <div className="space-y-5 overflow-x-hidden">
-      <section className="relative min-h-[180px] overflow-hidden rounded-[28px] bg-ink-950 text-white shadow-luxe md:min-h-[210px]">
+      <section className="relative overflow-hidden rounded-[28px] bg-ink-950 text-white shadow-luxe">
         {hero && <img src={hero} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-black/10" />
-        <div className="relative flex min-h-[180px] flex-col justify-end px-6 py-8 md:min-h-[210px] md:px-8">
-          <h1 className="font-display text-4xl md:text-5xl">Welcome back, {firstName}! 👋</h1>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/15" />
+        <div className="relative px-5 py-7 md:px-8 md:py-9">
+          <h1 className="font-display text-3xl md:text-5xl">Welcome back, {firstName}! 👋</h1>
           <p className="mt-2 text-sm text-sand-100">Manage your tours and bookings with ease</p>
         </div>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {cards.map((card) => {
+        {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.label} className={`overflow-hidden rounded-[22px] p-4 shadow-[0_16px_40px_rgba(20,14,10,0.08)] transition duration-200 hover:-translate-y-0.5 ${card.className}`}>
-              <div className="flex items-start justify-between gap-3">
-                <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${card.iconClass}`}>
+            <div key={card.label} className={`rounded-[22px] p-4 shadow-[0_16px_40px_rgba(20,14,10,0.08)] ${card.tone}`}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
                   <Icon size={18} />
                 </span>
-                <div className="h-10 w-20 opacity-90">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={spark}>
-                      <Area type="monotone" dataKey={card.label === 'Total revenue' ? 'revenue' : 'bookings'} stroke={card.spark} fill={card.spark} fillOpacity={0.25} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+                <MiniSpark values={sparkValues} color={card.spark} />
               </div>
-              <p className="mt-3 font-display text-3xl">{card.value}</p>
-              <p className="text-sm opacity-90">{card.label}</p>
+              <p className="mt-4 font-display text-2xl md:text-3xl">{card.value}</p>
+              <p className="mt-1 text-sm opacity-90">{card.label}</p>
+              {card.currencySwitch && (
+                <div className="mt-3 flex gap-1">
+                  {['EUR', 'USD', 'MAD'].map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => {
+                        setCurrency(code);
+                        localStorage.setItem('gdt_admin_currency', code);
+                      }}
+                      className={`rounded-full px-2.5 py-1 text-[11px] ${
+                        currency === code ? 'bg-white text-violet-700' : 'bg-white/15 text-white'
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
@@ -398,12 +433,17 @@ export default function AdminCalendarPage() {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0 rounded-[24px] bg-white p-4 shadow-[0_16px_40px_rgba(20,14,10,0.06)] md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-2xl">Booking Calendar</h2>
-              <p className="text-sm text-ink-700">View and manage all bookings and events</p>
+            <div className="flex items-start gap-3">
+              <span className="mt-1 flex h-10 w-10 items-center justify-center rounded-2xl bg-sand-50 text-gold-600">
+                <CalendarDays size={18} />
+              </span>
+              <div>
+                <h2 className="font-display text-2xl">Booking Calendar</h2>
+                <p className="text-sm text-ink-700">View and manage all bookings and events</p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {VIEWS.map((item) => (
@@ -445,35 +485,6 @@ export default function AdminCalendarPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid gap-2 md:grid-cols-4">
-            <label className="relative md:col-span-2">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-700" />
-              <input className="input-luxe pl-9" placeholder="Search bookings, guests, tours..." value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
-            <select className="input-luxe" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-            <select className="input-luxe" value={tourFilter} onChange={(e) => setTourFilter(e.target.value)}>
-              <option value="all">All tours</option>
-              {(data.tours || []).map((tour) => (
-                <option key={tour._id} value={tour._id}>
-                  {tour.title?.en}
-                </option>
-              ))}
-            </select>
-            <select className="input-luxe" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-              <option value="all">All event types</option>
-              <option value="tour">Tours</option>
-              <option value="departure">Departures</option>
-              <option value="arrival">Arrivals</option>
-              <option value="pickup">Pickups</option>
-              <option value="private">Private</option>
-            </select>
-          </div>
-
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-display text-3xl">{heading}</h3>
             <div className="flex flex-wrap gap-3 text-[11px] text-ink-700">
@@ -487,7 +498,7 @@ export default function AdminCalendarPage() {
 
           {view === 'month' && (
             <div className="mt-4 overflow-hidden rounded-2xl border border-sand-100">
-              <div className="grid grid-cols-7 bg-sand-50 text-center text-[11px] uppercase tracking-wide text-ink-700">
+              <div className="grid grid-cols-7 bg-sand-50 text-center text-[10px] uppercase tracking-wide text-ink-700 md:text-[11px]">
                 {WEEKDAYS.map((day) => (
                   <div key={day} className="px-1 py-2">
                     {day}
@@ -499,19 +510,31 @@ export default function AdminCalendarPage() {
                   const inMonth = day.getMonth() === cursor.getMonth();
                   const isToday = toISODate(day) === toISODate(new Date());
                   const dayItems = items.filter((item) => eventOccursOn(item, day));
+                  const tones = [...new Set(dayItems.map((item) => eventDot(item)))];
                   return (
                     <div
                       key={toISODate(day)}
                       onDragOver={(event) => event.preventDefault()}
                       onDrop={() => dropOnDay(day)}
                       onClick={() => openCreate(day)}
-                      className={`min-h-[92px] border-t border-sand-100 p-1.5 ${inMonth ? 'bg-white' : 'bg-sand-50/60 text-sand-400'}`}
+                      className={`min-h-[78px] border-t border-r border-sand-100 p-1 md:min-h-[96px] md:p-1.5 ${inMonth ? 'bg-white' : 'bg-sand-50/60 text-sand-400'} ${
+                        isToday ? 'ring-2 ring-inset ring-gold-500' : ''
+                      }`}
                     >
                       <div className={`mb-1 text-xs ${isToday ? 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold-500 text-ink-950' : ''}`}>
                         {day.getDate()}
                       </div>
-                      {dayItems.slice(0, 3).map(renderEventChip)}
-                      {dayItems.length > 3 && <p className="text-[10px] text-ink-700">+{dayItems.length - 3} more</p>}
+                      {tones.length > 0 && (
+                        <div className="mb-1 flex gap-0.5">
+                          {tones.map((tone) => (
+                            <i key={tone} className={`h-1.5 min-h-[6px] flex-1 rounded-full ${tone}`} />
+                          ))}
+                        </div>
+                      )}
+                      <div className="hidden md:block">
+                        {dayItems.slice(0, 3).map(renderEventChip)}
+                        {dayItems.length > 3 && <p className="text-[10px] text-ink-700">+{dayItems.length - 3} more</p>}
+                      </div>
                     </div>
                   );
                 })}
@@ -531,6 +554,13 @@ export default function AdminCalendarPage() {
                   <p className="mb-2 text-xs font-medium">
                     {WEEKDAYS[(day.getDay() + 6) % 7]} {day.getDate()}
                   </p>
+                  {items.filter((item) => eventOccursOn(item, day)).length > 0 && (
+                    <div className="mb-2 flex gap-0.5">
+                      {[...new Set(items.filter((item) => eventOccursOn(item, day)).map((item) => eventDot(item)))].map((tone) => (
+                        <i key={tone} className={`h-1 flex-1 rounded-full ${tone}`} />
+                      ))}
+                    </div>
+                  )}
                   {items.filter((item) => eventOccursOn(item, day)).map(renderEventChip)}
                 </div>
               ))}
@@ -602,8 +632,12 @@ export default function AdminCalendarPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{item.title}</p>
-                      <p className="text-xs text-ink-700">{formatDay(item.start)}</p>
-                      <p className="text-xs text-ink-700">{item.travelers} Travelers</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-700">
+                        <CalendarDays size={12} /> {formatDay(item.start)}
+                      </p>
+                      <p className="flex items-center gap-1 text-xs text-ink-700">
+                        <Users size={12} /> {item.travelers} Travelers
+                      </p>
                     </div>
                     <span className={`h-fit rounded-full px-2 py-1 text-[10px] capitalize ${statusTone(item.status)}`}>{item.status}</span>
                   </button>
@@ -612,15 +646,21 @@ export default function AdminCalendarPage() {
             </div>
           </section>
 
-          {selected && (
+          {selected ? (
             <section className="hidden rounded-[24px] bg-white p-4 shadow-[0_16px_40px_rgba(20,14,10,0.06)] xl:block">
               <BookingDetails
                 item={selected}
                 tours={data.tours}
+                currency={currency}
                 onEdit={() => openEdit(selected)}
                 onCancel={() => cancelItem(selected)}
                 onConfirm={() => confirmItem(selected)}
               />
+            </section>
+          ) : (
+            <section className="hidden rounded-[24px] bg-white p-4 shadow-[0_16px_40px_rgba(20,14,10,0.06)] xl:block">
+              <h2 className="font-display text-2xl">Booking Details</h2>
+              <p className="mt-2 text-sm text-ink-700">Select a booking on the calendar to see guest, dates, and payment details.</p>
             </section>
           )}
         </aside>
@@ -637,11 +677,8 @@ export default function AdminCalendarPage() {
             <button className="admin-btn" onClick={() => openCreate()}>
               <Plus size={16} /> New Booking
             </button>
-            <button className="admin-btn-ghost" onClick={exportCalendar}>
+            <button className="admin-btn" onClick={exportCalendar}>
               <Download size={16} /> Export Calendar
-            </button>
-            <button className="admin-btn-ghost" onClick={() => setFleetOpen(true)}>
-              Drivers & Vehicles
             </button>
           </div>
         </div>
@@ -652,13 +689,28 @@ export default function AdminCalendarPage() {
               <p className="text-sm text-ink-700">Last 12 months</p>
             </div>
             <div className="text-right">
-              <p className="font-display text-2xl">{formatMoney(stats.revenue, stats.currency)}</p>
-              <p className="text-xs text-ink-700">Outstanding {formatMoney(stats.outstanding, stats.currency)}</p>
+              <div className="mb-2 flex justify-end gap-1">
+                {['EUR', 'USD', 'MAD'].map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => {
+                      setCurrency(code);
+                      localStorage.setItem('gdt_admin_currency', code);
+                    }}
+                    className={`rounded-full px-2 py-0.5 text-[10px] ${currency === code ? 'bg-gold-500 text-ink-950' : 'bg-sand-50 text-ink-700'}`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              <p className="font-display text-2xl">{formatMoney(revenueValue, currency)}</p>
+              <p className="text-xs text-ink-700">Outstanding {formatMoney(outstandingValue, currency)}</p>
             </div>
           </div>
           <div className="mt-3 h-28">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.monthly || []}>
+              <AreaChart data={spark}>
                 <Tooltip />
                 <Area type="monotone" dataKey="revenue" stroke="#C4A35A" fill="#F4EBDD" />
               </AreaChart>
@@ -677,6 +729,7 @@ export default function AdminCalendarPage() {
           <BookingDetails
             item={selected}
             tours={data.tours}
+            currency={currency}
             onEdit={() => openEdit(selected)}
             onCancel={() => cancelItem(selected)}
             onConfirm={() => confirmItem(selected)}
@@ -805,8 +858,32 @@ export default function AdminCalendarPage() {
   );
 }
 
-function BookingDetails({ item, tours, onEdit, onCancel, onConfirm }) {
+function MiniSpark({ values, color }) {
+  const series = values.length ? values : [0, 0, 0, 0];
+  const max = Math.max(...series, 1);
+  const points = series
+    .map((value, index) => `${(index / Math.max(series.length - 1, 1)) * 72},${22 - (value / max) * 16}`)
+    .join(' ');
+  return (
+    <svg viewBox="0 0 72 24" className="h-6 w-[72px] opacity-90" aria-hidden="true">
+      <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points} />
+    </svg>
+  );
+}
+
+function convertMoney(amount, from = 'EUR', to = 'EUR', prices) {
+  const value = Number(amount || 0);
+  if (!value || from === to) return value;
+  const source = Number(prices?.[from] || 0);
+  const target = Number(prices?.[to] || 0);
+  if (source > 0 && target > 0) return Math.round(value * (target / source));
+  const rates = { EUR: 1, USD: 1.08, MAD: 10.8 };
+  return Math.round(value * ((rates[to] || 1) / (rates[from] || 1)));
+}
+
+function BookingDetails({ item, tours, currency, onEdit, onCancel, onConfirm }) {
   const tour = (tours || []).find((entry) => entry._id === item.tourId);
+  const displayCurrency = currency || item.currency || 'EUR';
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
@@ -826,11 +903,11 @@ function BookingDetails({ item, tours, onEdit, onCancel, onConfirm }) {
       <div className="mt-3 space-y-1.5 text-sm text-ink-700">
         <p className="flex items-center gap-2">
           <GuestAvatar name={item.customerName} photo={item.customerPhoto} size={28} />
-          {item.customerName || 'Private event'}
+          Customer: {item.customerName || 'Private event'}
         </p>
-        <p>{item.phone || 'No phone'} · {item.email || 'No email'}</p>
+        <p>Phone: {item.phone || 'No phone'}</p>
         <p className="flex items-center gap-2">
-          <Users size={14} /> {item.travelers} travelers
+          <Users size={14} /> Travelers: {item.travelers} People
         </p>
         <p className="flex items-center gap-2">
           <CalendarDays size={14} /> {formatDay(item.start)} → {formatDay(item.end)}
@@ -839,9 +916,9 @@ function BookingDetails({ item, tours, onEdit, onCancel, onConfirm }) {
         <p>Vehicle: {item.vehicle?.name || 'Unassigned'}</p>
         <p>Hotel: {item.hotelName || 'Not reserved'}</p>
         <p>Camp: {item.campName || 'Not reserved'}</p>
-        <p>Total: {formatMoney(item.totalPrice, item.currency)}</p>
-        <p>Deposit: {formatMoney(item.deposit, item.currency)}</p>
-        <p>Remaining: {formatMoney(item.remaining, item.currency)}</p>
+        <p>Total Price: {formatMoney(convertMoney(item.totalPrice, item.currency, displayCurrency, tour?.prices), displayCurrency)}</p>
+        <p>Deposit: {formatMoney(convertMoney(item.deposit, item.currency, displayCurrency, tour?.prices), displayCurrency)}</p>
+        <p>Remaining: {formatMoney(convertMoney(item.remaining, item.currency, displayCurrency, tour?.prices), displayCurrency)}</p>
         {item.notes && <p>Guest notes: {item.notes}</p>}
         {item.internalNotes && <p>Internal notes: {item.internalNotes}</p>}
         {item.conflicts?.length > 0 && (
@@ -853,17 +930,17 @@ function BookingDetails({ item, tours, onEdit, onCancel, onConfirm }) {
         )}
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2">
-        {item.status !== 'confirmed' && (
+        {item.status !== 'confirmed' && item.status !== 'cancelled' && (
           <button className="admin-btn-success col-span-3" onClick={onConfirm}>
             Confirm
           </button>
         )}
-        <button className="admin-btn-ghost" onClick={onEdit}>
-          <Pencil size={14} /> Edit
-        </button>
         <Link href={item.source === 'booking' ? `/admin/requests?id=${item.id}` : '/admin/calendar'} className="admin-btn">
           View Details
         </Link>
+        <button className="admin-btn-gold" onClick={onEdit}>
+          <Pencil size={14} /> Edit
+        </button>
         <button className="admin-btn-danger" onClick={onCancel}>
           Cancel
         </button>

@@ -14,6 +14,75 @@ body {
   @apply bg-cream text-ink-900 font-sans antialiased;
 }
 
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  @apply bg-[#100e0c] text-cream;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/90 {
+  background-color: #1c1814 !important;
+}
+
+html.dark .bg-cream,
+html.dark .bg-sand-50,
+html.dark .bg-\[\#f4efe7\],
+html.dark .bg-\[\#f6f1e8\] {
+  background-color: #161310 !important;
+}
+
+html.dark .bg-sand-100,
+html.dark .bg-sand-200 {
+  background-color: #241e18 !important;
+}
+
+html.dark .text-ink-900,
+html.dark .text-ink-800,
+html.dark .text-ink-950 {
+  color: #f7f1e8 !important;
+}
+
+html.dark .text-ink-700 {
+  color: #d8c8b4 !important;
+}
+
+html.dark .border-sand-100,
+html.dark .border-sand-200,
+html.dark .border-\[\#eadfce\] {
+  border-color: #3a3228 !important;
+}
+
+html.dark .input-luxe,
+html.dark .admin-shell input,
+html.dark .admin-shell select,
+html.dark .admin-shell textarea,
+html.dark main input,
+html.dark main select,
+html.dark main textarea {
+  background-color: #1c1814;
+  color: #f7f1e8;
+  border-color: #3a3228;
+}
+
+html.dark .admin-btn-ghost {
+  background-color: #1c1814;
+  color: #f7f1e8;
+  border-color: #3a3228;
+}
+
+html.dark .admin-card,
+html.dark .card-luxe {
+  background-color: #1c1814;
+  border-color: #3a3228;
+}
+
+html.dark .admin-shell header {
+  background-color: rgba(22, 19, 16, 0.92);
+}
+
 ::selection {
   background: #c4a35a;
   color: #140e0a;

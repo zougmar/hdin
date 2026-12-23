@@ -11,49 +11,53 @@ const asyncHandler = require('../utils/asyncHandler');
 const { uniqueSlug } = require('../utils/slug');
 const { uploadBuffer, deleteAsset } = require('../utils/uploadImage');
 const { getSettingsDoc, getHomepageDoc } = require('./publicController');
+const { CURRENCIES, convertAmount, emptyCurrencyTotals } = require('../utils/currency');
 
 const getStats = asyncHandler(async (req, res) => {
-  const [totalTours, totalBookings, pendingBookings, confirmedBookings, revenueAgg, unreadMessages] =
+  const [totalTours, totalBookings, pendingBookings, confirmedBookings, confirmedBookingsDocs, unreadMessages] =
     await Promise.all([
       Tour.countDocuments(),
       Booking.countDocuments(),
       Booking.countDocuments({ status: 'pending' }),
       Booking.countDocuments({ status: 'confirmed' }),
-      Booking.aggregate([
-        { $match: { status: 'confirmed' } },
-        { $group: { _id: '$currency', total: { $sum: '$totalPrice' } } },
-      ]),
+      Booking.find({ status: 'confirmed' }).populate('tour', 'prices'),
       ContactMessage.countDocuments({ read: false }),
     ]);
 
-  const revenue = { MAD: 0, EUR: 0, USD: 0 };
-  revenueAgg.forEach((row) => {
-    revenue[row._id] = row.total;
+  const revenue = emptyCurrencyTotals();
+  confirmedBookingsDocs.forEach((booking) => {
+    CURRENCIES.forEach((code) => {
+      revenue[code] += convertAmount(booking.totalPrice, booking.currency, code, booking.tour?.prices);
+    });
+  });
+  CURRENCIES.forEach((code) => {
+    revenue[code] = Math.round(revenue[code]);
   });
 
   const recentBookings = await Booking.find()
-    .populate('tour', 'title slug')
+    .populate('tour', 'title slug prices')
     .sort({ createdAt: -1 })
     .limit(8);
 
   const cancelledBookings = await Booking.countDocuments({ status: 'cancelled' });
   const travelersAgg = await Booking.aggregate([{ $group: { _id: null, total: { $sum: '$travelers' } } }]);
 
-  const monthlyAgg = await Booking.aggregate([
-    {
-      $group: {
-        _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
-        bookings: { $sum: 1 },
-        revenue: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, '$totalPrice', 0] } },
-        travelers: { $sum: '$travelers' },
-      },
-    },
-    { $sort: { '_id.year': 1, '_id.month': 1 } },
-  ]);
+  const allBookings = await Booking.find().populate('tour', 'prices');
+  const monthlyMap = new Map();
+  allBookings.forEach((booking) => {
+    const date = booking.createdAt || new Date();
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const row = monthlyMap.get(key) || { bookings: 0, travelers: 0, revenue: emptyCurrencyTotals() };
+    row.bookings += 1;
+    row.travelers += Number(booking.travelers || 0);
+    if (booking.status === 'confirmed') {
+      CURRENCIES.forEach((code) => {
+        row.revenue[code] += convertAmount(booking.totalPrice, booking.currency, code, booking.tour?.prices);
+      });
+    }
+    monthlyMap.set(key, row);
+  });
 
-  const monthlyMap = new Map(
-    monthlyAgg.map((row) => [`${row._id.year}-${String(row._id.month).padStart(2, '0')}`, row])
-  );
   const monthly = [];
   const now = new Date();
   for (let i = 11; i >= 0; i -= 1) {
@@ -64,7 +68,12 @@ const getStats = asyncHandler(async (req, res) => {
       label,
       month: date.toLocaleString('en', { month: 'short' }),
       bookings: row?.bookings || 0,
-      revenue: row?.revenue || 0,
+      revenue: Math.round(row?.revenue?.EUR || 0),
+      revenueByCurrency: {
+        EUR: Math.round(row?.revenue?.EUR || 0),
+        USD: Math.round(row?.revenue?.USD || 0),
+        MAD: Math.round(row?.revenue?.MAD || 0),
+      },
       travelers: row?.travelers || 0,
     });
   }
@@ -86,8 +95,8 @@ const getStats = asyncHandler(async (req, res) => {
     pendingLastMonth,
     confirmedThisMonth,
     confirmedLastMonth,
-    revenueThisMonthAgg,
-    revenueLastMonthAgg,
+    revenueThisMonthDocs,
+    revenueLastMonthDocs,
     dashboardTours,
     settings,
     homepage,
@@ -100,22 +109,17 @@ const getStats = asyncHandler(async (req, res) => {
     Booking.countDocuments({ status: 'pending', createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
     Booking.countDocuments({ status: 'confirmed', createdAt: { $gte: startThisMonth } }),
     Booking.countDocuments({ status: 'confirmed', createdAt: { $gte: startLastMonth, $lt: startThisMonth } }),
-    Booking.aggregate([
-      { $match: { status: 'confirmed', createdAt: { $gte: startThisMonth } } },
-      { $group: { _id: '$currency', total: { $sum: '$totalPrice' } } },
-    ]),
-    Booking.aggregate([
-      { $match: { status: 'confirmed', createdAt: { $gte: startLastMonth, $lt: startThisMonth } } },
-      { $group: { _id: '$currency', total: { $sum: '$totalPrice' } } },
-    ]),
+    Booking.find({ status: 'confirmed', createdAt: { $gte: startThisMonth } }).populate('tour', 'prices'),
+    Booking.find({ status: 'confirmed', createdAt: { $gte: startLastMonth, $lt: startThisMonth } }).populate('tour', 'prices'),
     Tour.find().populate('destination').sort({ featured: -1, order: 1, createdAt: -1 }).limit(8),
     getSettingsDoc(),
     getHomepageDoc(),
   ]);
 
-  const sumRevenue = (rows) => rows.reduce((total, row) => total + (row.total || 0), 0);
-  const revenueThisMonth = sumRevenue(revenueThisMonthAgg);
-  const revenueLastMonth = sumRevenue(revenueLastMonthAgg);
+  const sumConverted = (rows, code = 'EUR') =>
+    rows.reduce((total, booking) => total + convertAmount(booking.totalPrice, booking.currency, code, booking.tour?.prices), 0);
+  const revenueThisMonth = sumConverted(revenueThisMonthDocs);
+  const revenueLastMonth = sumConverted(revenueLastMonthDocs);
   const revenueChange =
     revenueLastMonth > 0 ? Math.round(((revenueThisMonth - revenueLastMonth) / revenueLastMonth) * 100) : revenueThisMonth > 0 ? 100 : 0;
 

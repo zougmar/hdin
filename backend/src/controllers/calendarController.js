@@ -6,6 +6,7 @@ const Vehicle = require('../models/Vehicle');
 const HomepageContent = require('../models/HomepageContent');
 const WebsiteSettings = require('../models/WebsiteSettings');
 const asyncHandler = require('../utils/asyncHandler');
+const { CURRENCIES, convertAmount, emptyCurrencyTotals } = require('../utils/currency');
 const {
   startOfDay,
   addDays,
@@ -249,6 +250,13 @@ function monthBounds(reference = new Date()) {
 const getCalendar = asyncHandler(async (req, res) => {
   await ensureFleet();
   const items = await loadCalendarItems();
+  const [drivers, vehicles, tours, homepage, settings] = await Promise.all([
+    Driver.find({ active: true }).sort({ name: 1 }),
+    Vehicle.find({ active: true }).sort({ name: 1 }),
+    Tour.find().select('title slug durationDays destinationName prices images').sort({ order: 1 }),
+    HomepageContent.findOne(),
+    WebsiteSettings.findOne(),
+  ]);
   const now = new Date();
   const { start, end } = monthBounds(now);
   const today = startOfDay(now);
@@ -265,18 +273,41 @@ const getCalendar = asyncHandler(async (req, res) => {
   const upcoming = items
     .filter((item) => item.status !== 'cancelled' && startOfDay(item.start) >= today)
     .sort((a, b) => new Date(a.start) - new Date(b.start));
-  const outstanding = items
+  const tourPrices = (tourId) => tours.find((tour) => String(tour._id) === String(tourId))?.prices;
+  const outstandingByCurrency = emptyCurrencyTotals();
+  const revenueByCurrency = emptyCurrencyTotals();
+  items
     .filter((item) => item.source === 'booking' && item.status !== 'cancelled')
-    .reduce((sum, item) => sum + Number(item.remaining || 0), 0);
-  const revenue = items
+    .forEach((item) => {
+      CURRENCIES.forEach((code) => {
+        outstandingByCurrency[code] += convertAmount(item.remaining, item.currency, code, tourPrices(item.tourId));
+      });
+    });
+  items
     .filter((item) => item.source === 'booking' && item.status === 'confirmed')
-    .reduce((sum, item) => sum + Number(item.totalPrice || 0), 0);
+    .forEach((item) => {
+      CURRENCIES.forEach((code) => {
+        revenueByCurrency[code] += convertAmount(item.totalPrice, item.currency, code, tourPrices(item.tourId));
+      });
+    });
+  CURRENCIES.forEach((code) => {
+    outstandingByCurrency[code] = Math.round(outstandingByCurrency[code]);
+    revenueByCurrency[code] = Math.round(revenueByCurrency[code]);
+  });
+  const outstanding = outstandingByCurrency.EUR;
+  const revenue = revenueByCurrency.EUR;
 
   const monthlyMap = new Map();
   for (let i = 11; i >= 0; i -= 1) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    monthlyMap.set(key, { key, month: date.toLocaleString('en', { month: 'short' }), revenue: 0, bookings: 0 });
+    monthlyMap.set(key, {
+      key,
+      month: date.toLocaleString('en', { month: 'short' }),
+      revenue: 0,
+      revenueByCurrency: emptyCurrencyTotals(),
+      bookings: 0,
+    });
   }
   items
     .filter((item) => item.source === 'booking' && item.status !== 'cancelled')
@@ -286,16 +317,13 @@ const getCalendar = asyncHandler(async (req, res) => {
       const row = monthlyMap.get(key);
       if (!row) return;
       row.bookings += 1;
-      if (item.status === 'confirmed') row.revenue += Number(item.totalPrice || 0);
+      if (item.status === 'confirmed') {
+        CURRENCIES.forEach((code) => {
+          row.revenueByCurrency[code] += convertAmount(item.totalPrice, item.currency, code, tourPrices(item.tourId));
+        });
+        row.revenue = Math.round(row.revenueByCurrency.EUR);
+      }
     });
-
-  const [drivers, vehicles, tours, homepage, settings] = await Promise.all([
-    Driver.find({ active: true }).sort({ name: 1 }),
-    Vehicle.find({ active: true }).sort({ name: 1 }),
-    Tour.find().select('title slug durationDays destinationName prices images').sort({ order: 1 }),
-    HomepageContent.findOne(),
-    WebsiteSettings.findOne(),
-  ]);
 
   res.json({
     items,
@@ -303,13 +331,16 @@ const getCalendar = asyncHandler(async (req, res) => {
     conflicts: items.filter((item) => item.conflicts.length),
     heroImage: homepage?.hero?.media?.[0] || settings?.about?.image || null,
     stats: {
+      totalBookings: items.filter((item) => item.source === 'booking' && item.status !== 'cancelled').length,
       monthlyBookings,
       confirmed,
       pendingReservations,
       upcomingDepartures: upcoming.length,
       revenue,
       outstanding,
-      currency: items.find((item) => item.currency)?.currency || 'EUR',
+      revenueByCurrency,
+      outstandingByCurrency,
+      currency: settings?.defaultCurrency || 'EUR',
     },
     monthly: [...monthlyMap.values()],
     drivers,

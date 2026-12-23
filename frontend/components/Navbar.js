@@ -7,6 +7,7 @@ import { Menu, X } from 'lucide-react';
 import { LOCALES } from '@/lib/i18n';
 import { useSite } from '@/context/SiteContext';
 import BrandLogo from '@/components/BrandLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -82,14 +83,18 @@ export default function Navbar() {
               </option>
             ))}
           </select>
+          <ThemeToggle className="!border-white/20 !bg-white/10 !text-gold-400" />
           <Link href="/booking" className="btn-gold !py-2 !text-xs">
             {label('bookNow')}
           </Link>
         </div>
 
-        <button className="lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menu">
-          {open ? <X /> : <Menu />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle className="!border-white/20 !bg-white/10 !text-gold-400" />
+          <button onClick={() => setOpen((v) => !v)} aria-label="Menu">
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
       </div>
 
       {open && (
