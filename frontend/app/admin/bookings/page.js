@@ -31,8 +31,9 @@ export default function AdminBookingsPage() {
 
   return (
     <div>
-      <p className="text-xs uppercase tracking-[0.22em] text-gold-600">Guests</p>
-      <h1 className="mt-1 font-display text-4xl">Bookings</h1>
+      <p className="text-xs uppercase tracking-[0.22em] text-gold-600">Inbox</p>
+      <h1 className="mt-1 font-display text-4xl">Requests</h1>
+      <p className="mt-2 text-sm text-ink-700">Review reservation requests, confirm guests, and update booking status.</p>
       <div className="mt-8 grid gap-4">
         {bookings.map((booking) => (
           <div key={booking._id} className="admin-card">
@@ -86,7 +87,7 @@ export default function AdminBookingsPage() {
             )}
           </div>
         ))}
-        {!bookings.length && <p className="text-sm text-ink-700">No bookings yet.</p>}
+        {!bookings.length && <p className="text-sm text-ink-700">No requests yet.</p>}
       </div>
     </div>
   );

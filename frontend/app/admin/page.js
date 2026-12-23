@@ -220,8 +220,8 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-[24px] bg-white p-5 shadow-[0_16px_40px_rgba(20,14,10,0.06)]">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl">Recent Bookings</h2>
-            <Link href="/admin/bookings" className="text-sm text-gold-600 transition hover:text-ink-900">
+            <h2 className="font-display text-2xl">Recent Requests</h2>
+            <Link href="/admin/requests" className="text-sm text-gold-600 transition hover:text-ink-900">
               View All
             </Link>
           </div>
@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
                       </span>
                     </td>
                     <td>
-                      <Link href="/admin/bookings" className="rounded-lg bg-ink-950 px-3 py-1.5 text-xs text-white transition hover:bg-gold-500 hover:text-ink-950">
+                      <Link href="/admin/requests" className="rounded-lg bg-ink-950 px-3 py-1.5 text-xs text-white transition hover:bg-gold-500 hover:text-ink-950">
                         View
                       </Link>
                     </td>
@@ -282,11 +282,11 @@ export default function AdminDashboardPage() {
             <Link href="/admin/media" className="flex items-center gap-3 rounded-2xl bg-blue-600 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-blue-500">
               <ImageIcon size={16} /> Upload Photos
             </Link>
-            <Link href="/admin/homepage" className="flex items-center gap-3 rounded-2xl bg-indigo-500 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-indigo-400">
+            <Link href="/admin/settings?part=homepage" className="flex items-center gap-3 rounded-2xl bg-indigo-500 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-indigo-400">
               <Pencil size={16} /> Edit Homepage
             </Link>
-            <Link href="/admin/bookings" className="flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-emerald-500">
-              <CalendarCheck size={16} /> Manage Bookings
+            <Link href="/admin/requests" className="flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-emerald-500">
+              <CalendarCheck size={16} /> Manage Requests
             </Link>
             <Link href="/admin/tours" className="flex items-center gap-3 rounded-2xl bg-orange-500 px-4 py-3 text-sm text-white transition hover:-translate-y-0.5 hover:bg-orange-400">
               <Tag size={16} /> Update Prices
@@ -369,7 +369,7 @@ export default function AdminDashboardPage() {
                 </span>
               ))}
             </div>
-            <Link href="/admin/languages" className="mt-4 inline-block text-sm text-gold-600 transition hover:text-ink-900">
+            <Link href="/admin/settings?part=languages" className="mt-4 inline-block text-sm text-gold-600 transition hover:text-ink-900">
               Manage Languages →
             </Link>
           </div>

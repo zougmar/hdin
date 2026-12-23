@@ -69,10 +69,10 @@ export default function AdminSeoPage() {
         </div>
       ))}
       <p className="text-sm text-ink-700">Tour and destination URLs are generated from editable slugs, for example /tours/erg-chebbi-signature-escape.</p>
-      <button className="btn-dark" type="submit">
+      <button className="admin-btn" type="submit">
         Save SEO
       </button>
-      {status && <p className="text-sm text-terracotta-600">{status}</p>}
+      {status && <p className="text-sm text-emerald-700">{status}</p>}
     </form>
   );
 }
